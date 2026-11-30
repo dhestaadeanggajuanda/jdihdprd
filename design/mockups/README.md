@@ -191,6 +191,54 @@ Dibuat perakit dari sumber `beranda` yang sama dengan penimpa meta `asisten:fals
 - **Backend Asisten, nomor WhatsApp, masa simpan dan lokasi pemrosesan** untuk naskah kebijakan: menunggu keputusan atau data dari instansi.
 - Alat ukur dan perakit mockup ada di scratchpad sesi ini (di luar repo) dan bisa hilang bila folder itu dibersihkan.
 
+## Perubahan 2026-11-30: widget Survei layanan (MENUNGGU persetujuan)
+
+Permintaan pengguna: widget mengambang baru, **survei, di atas widget Asisten AI**, memakai alamat resmi Survei Digital SPBE (`surveidigital.spbe.go.id`, bingkai `embed/survey/<token>/embed/view/?jenis_layanan=...`). Belum ada kode aplikasi yang diubah (`src/`, `api/`, `tests/`, `deploy/`); tidak ada commit. Lihat bagian 10 di `index.html`.
+
+### Rancangan
+
+- **Urutan tombol atas ke bawah:** Survei, Asisten AI, WhatsApp. Survei bulat 52 px **bergaris biru di atas permukaan** (bukan isian), ikon papan klip bercentang (`clipboard-check`, ikon baru); label "Isi survei layanan". Tidak ada warna baru di luar token.
+- **Jumlah tombol mengikuti butir aktif** (`JDIH_SURVEI_URL`, `JDIH_ASISTEN_URL`, `JDIH_WHATSAPP`; kosong = tidak dirender): n = 3 tiga tombol bertumpuk (di bawah 1024 px satu pemicu + menu 3 baris, lencana AI hanya bila Asisten aktif); n = 2 dua tombol atau menu 2 baris; n = 1 satu tombol bulat langsung; n = 0 tidak ada widget. Keadaan awal produksi yang realistis: **hanya Survei** (`beranda-survei-saja.html`), karena nomor WhatsApp dan backend Asisten belum ada. `beranda-tanpa-asisten.html` kini berarti Survei + WhatsApp.
+- **Panel Survei** = pola panel Asisten (400 px di sudut di atas tumpukan, layar penuh di bawah 600 px, 24 px tersisa di atas; Esc menutup dan fokus kembali ke tombol asal; pemicu/tombol tunggal disembunyikan saat panel terbuka di bawah 1024 px). Keadaan: memuat, siap, gagal dimuat dengan "Coba lagi" (`?survei=memuat|siap|galat`). Panel Survei dan Asisten tidak terbuka bersamaan. Isi bingkai di mockup hanya **ilustrasi** (bentuknya dari struktur halaman SPBE: satu penggeser/skala dan tombol kirim); yang asli dirender SPBE.
+- **Footer:** ruang bawah di 1024 px ke atas menurut jumlah tombol: 208 px (3), 144 px (2), 96 px (1); posisi panel dihitung dari `--fab-h` (tinggi tumpukan: 180/116/52 px).
+- **Naskah kebijakan:** Kebijakan Privasi (ringkasan dan bagian 4) dan Kebijakan Cookie (ringkasan, bagian 3, 4, dan keterangan "Hapus data tersimpan") mendapat butir Survei Digital SPBE, hanya tampil bila survei aktif. Ringkasan Cookie diubah dari "tidak ada pihak ketiga" menjadi "tidak ada pihak ketiga yang dimuat otomatis, satu pengecualian: panel Survei". **Naskahnya perlu ditinjau instansi.**
+
+### Hasil pemeriksaan server SPBE (hanya baca, 2026-11-30)
+
+Diuji dengan `curl` ke URL yang diberikan pengguna, tanpa mengirim jawaban survei (token dan kunci tidak dicatat di repo):
+
+- Token memuat `host` = `https://jdih.dprd.singkawangkota.go.id/`. **Server SPBE memeriksa header Referer:** dengan Referer `https://jdih.dprd.singkawangkota.go.id/` (atau jalur di bawahnya) menjawab survei sungguhan (23,6 KB); tanpa Referer, `http://`, `www.`, `dprd.singkawangkota.go.id`, `https://localhost/`, dan `http://localhost:9000/` menjawab halaman "Anda Tidak Diizinkan untuk membuka survey ini." (855 B).
+- Akibat 1, **Android tidak bisa**: aplikasi berasal dari `https://localhost`, dan membuka survei di peramban sistem juga tanpa Referer. Survei hanya di web.
+- Akibat 2, **pengembangan lokal tidak bisa menampilkan survei asli**; bingkai akan menampilkan "Anda Tidak Diizinkan". Uji e2e memakai stub; isi asli baru bisa dicek di hostname produksi setelah rilis.
+- Akibat 3, **kebijakan Referrer kita `no-referrer`** (header nginx dan `<meta>`), jadi iframe harus diberi `referrerpolicy="origin"` (atribut elemen mengalahkan kebijakan dokumen); yang terkirim hanya asal `https://jdih.dprd.singkawangkota.go.id/`, bukan jalur halaman. Kebijakan global tidak diubah.
+- Tautan "buka di tab baru" sebagai cadangan **tidak dibuat**: `target=_blank` wajib `rel="noopener noreferrer"` (gerbang keamanan), yang membuang Referer sehingga SPBE menolaknya.
+- Respons halaman survei tidak membawa `X-Frame-Options` maupun `Content-Security-Policy`, jadi boleh dibingkai. Halamannya memuat satu skrip dari `cdn.jsdelivr.net` dan memanggil API SPBE (`.../embed/validate/` dan `.../submit/`) dari dalam bingkai; keduanya di luar CSP kita (CSP dokumen bingkai milik SPBE). Tidak ada `Set-Cookie` pada respons halaman; cookie atau penyimpanan yang mungkin dipakai skripnya tidak teruji.
+- Halamannya memuat teks "Anda sudah mengisi survei ini" dan "Terima kasih!": SPBE kemungkinan membatasi satu pengisian per pengunjung (belum diketahui berdasarkan apa; bila alamat IP, pengguna di jaringan bersama bisa tertolak). Bukan hal yang bisa kami ubah.
+
+### Pemeriksaan mockup (dijalankan 2026-11-30)
+
+`probe-survei.mjs` (scratchpad): **136/136 lulus**. Cakupan: urutan dan ukuran tombol (52 px, celah 12 px) di 1024, 1280, 1366, 1440 px; panel di atas tumpukan tanpa irisan dengan tombol dan muat di layar; footer bersih dari tiga tombol saat digulir ke dasar (irisan 0 di empat lebar); menu 3 baris (>= 56 px) tanpa irisan dengan tab bawah/rail di 360x640, 360x800, 412x915, 599, 600, 768, 1023 px (terang dan gelap di 360 dan 768); papan ketik (Enter membuka menu, Tab jatuh pada Survei, Enter membuka panel dan fokus ke judul, Esc menutup dan fokus kembali); eksklusivitas Survei/Asisten; varian tanpa-asisten (2 tombol, tanpa lencana AI, DOM tanpa Asisten) dan survei-saja (1 tombol, tanpa pemicu/menu/WA/Asisten); tanpa luapan horizontal dengan panel terbuka; kontras terang dan gelap (ikon 6,95 dan 7,36:1, garis tombol 6,37 dan 8,04:1, judul panel 13,68 dan 12,90:1, catatan kaki 8,36 dan 9,28:1, tautan 6,95 dan 7,36:1, ikon baris menu 5,77:1); target sentuh >= 48 px. Pemeriksa lama: `check-ids` (tanpa id ganda), `check-links` (14 halaman valid), `diff-main` (isi `<main>` semua halaman identik dengan commit; hanya Privasi/Cookie dan skrip widget yang berbeda), `diff-icons` (tidak ada simbol hilang).
+
+Satu temuan saat membuka PNG: tombol Tutup menempel pada judul panel; diperbaiki (`.sv-head h2{flex:1}`) dan tangkapan survei diambil ulang.
+
+### Tangkapan layar
+
+Baru: `beranda-{1280,768,360}-survei-*`, `beranda-{1280,768,360}-survei-saja*`, `beranda-1280-fab-footer`. Diambil ulang karena tampilannya berubah: `*-fab*`, `*-chat-*`, `*-tanpa-asisten`, `beranda-1280-a11y-footer`, serta `privasi-*` dan `cookie-*` (naskah). **PNG halaman lain (mis. `hasil-*`, `berita-*`, `statistik-*`, `profil-*`, `detail-*`, `beranda-*` biasa) tidak diambil ulang dan masih menunjukkan dua tombol**; HTML-nya sudah mengikuti rancangan baru dan menjadi acuan (diputuskan agar tidak menambah puluhan MB biner ke repo publik). Mau diambil ulang semua? Mudah dilakukan.
+
+### Gambaran fase kode (TIDAK dijalankan sebelum "disetujui")
+
+- `src/config/hosts.js`: `SURVEI_ORIGIN = 'https://surveidigital.spbe.go.id'`. `src/config/env.js`: `parseSurveiUrl` (hanya `https`, host persis `SURVEI_ORIGIN`, jalur `/embed/survey/<token>/embed/view/`, tanpa userinfo/port/fragmen; spasi pada kueri dinormalkan lewat `new URL`) dan konstanta `SURVEI_URL`; kosong atau tidak valid = fitur mati. `src/config/fitur.js`: `SURVEI_AKTIF = SURVEI_URL !== '' && !Platform.is.capacitor`.
+- **URL asli diisi lewat `.env` (di-gitignore) pada mesin build**, bukan di repo; `.env.example` hanya memuat penanda. Nilainya tetap tertanam di bundel yang publik (memang publik: ia terlihat di HTML situs mana pun yang menyematnya), jadi bukan rahasia, tetapi mengikuti pola variabel lain.
+- `FloatingActions.vue` dihitung dari daftar butir aktif (aturan n di atas); `SurveiPanel.vue` baru: iframe dibuat **hanya saat panel dibuka**, `referrerpolicy="origin"`, `sandbox="allow-scripts allow-same-origin allow-forms"` (tanpa navigasi atas, popup, atau modal), `allow=""`, `title`; keadaan memuat/siap/gagal (event `load`, batas 15 detik), Coba lagi membuat ulang iframe; Esc, fokus, dan eksklusivitas dengan panel Asisten.
+- **CSP:** tambah `frame-src https://surveidigital.spbe.go.id` pada `<meta>` (`quasar.config.js`) dan header (`deploy/security-headers.conf`), selaras dengan uji `csp-selaras`; tanpa `frame-src` iframe diblokir karena `default-src 'self'`. Ini menambah **satu pihak ketiga**; `SECURITY.md` (A05/A08) dan `docs/deploy/frontend-baota.md` diperbarui.
+- Naskah Kebijakan Privasi/Cookie kondisional pada `SURVEI_AKTIF`; `README.md` dan `.env.example` mendapat `JDIH_SURVEI_URL`.
+- Uji: unit untuk `parseSurveiUrl` dan aturan jumlah butir; e2e fitur dengan pencegatan permintaan ke `surveidigital.spbe.go.id` (stub) karena Referer dev ditolak SPBE, termasuk memastikan **tidak ada permintaan ke SPBE sebelum panel dibuka**, atribut iframe, CSP, dan nol permintaan di Android. Satu verifikasi manual setelah rilis di hostname produksi (survei tampil dalam bingkai); **jangan mengirim jawaban survei saat menguji**, karena akan tercatat di data SPBE.
+
+### Hal terbuka
+
+- Keputusan pengguna: hanya web; dimuat saat dibuka tanpa langkah persetujuan tambahan; tombol garis biru; satu pihak ketiga baru di CSP; tinjauan instansi atas naskah kebijakan (lihat "Yang perlu Anda putuskan" di `index.html`).
+- Belum diketahui sampai uji di produksi: apakah survei berfungsi di dalam iframe lintas situs (cookie pihak ketiga yang diblokir peramban bisa mengganggu bila skrip SPBE memerlukannya), dan batas satu pengisian per pengunjung.
+
 ## Persetujuan
 
 - 2026-11-20: pengguna menulis "mockup disetujui" setelah revisi hero (slider foto seperti jdihsetwan.cianjurkab.go.id). Tidak ada catatan revisi lain.

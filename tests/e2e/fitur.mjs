@@ -6,6 +6,11 @@
 //   FITUR_WHATSAPP=6281234567890 FITUR_ASISTEN=1 BASE_URL=http://localhost:9000 npm run test:e2e:fitur
 // Keadaan "Asisten dan WhatsApp kosong" (tanpa variabel di atas):
 //   FITUR_WHATSAPP= FITUR_ASISTEN=0 BASE_URL=http://localhost:9000 npm run test:e2e:fitur
+// Dengan Survei (alamat embed palsu berbentuk SPBE; server dev memakai JDIH_SURVEI_URL yang sama):
+//   JDIH_SURVEI_URL='https://surveidigital.spbe.go.id/embed/survey/dG9rZW4tcGFsc3UtdW50dWstdWppLWJlbnR1aw/embed/view/?jenis_layanan=JDIH DPRD UJI' npm run dev
+//   FITUR_SURVEI=1 BASE_URL=http://localhost:9000 npm run test:e2e:fitur   (boleh digabung dengan FITUR_WHATSAPP dan FITUR_ASISTEN)
+// Permintaan ke surveidigital.spbe.go.id dicegat dan dijawab halaman palsu: SPBE menolak Referer dari
+// localhost, jadi isi survei asli hanya bisa dilihat di hostname produksi.
 //
 // Berkas lampiran dicegat dan dikembalikan lewat Node: Chrome headless menjawab 204 untuk
 // fetch berkas berkepala attachment dari server dev, jadi jalur klien diuji dengan
@@ -20,6 +25,9 @@ const CHROME =
   'C:/Program Files/Google/Chrome/Application/chrome.exe'
 const WA = process.env.FITUR_WHATSAPP ?? ''
 const ASISTEN = process.env.FITUR_ASISTEN === '1'
+const SURVEI = process.env.FITUR_SURVEI === '1'
+// Jumlah butir widget kanan bawah yang aktif (0-3): menentukan bentuknya.
+const N_BUTIR = [SURVEI, ASISTEN, WA !== ''].filter(Boolean).length
 const axeSource = readFileSync(
   createRequire(import.meta.url).resolve('axe-core/axe.min.js'),
   'utf8'
@@ -78,7 +86,13 @@ async function openPage(viewport, { scheme = 'light', touch } = {}) {
   await page.emulateMediaFeatures([
     { name: 'prefers-color-scheme', value: scheme }
   ])
-  page.log = { pageErrors: [], console: [], asisten: 0, lampiran: 0 }
+  page.log = {
+    pageErrors: [],
+    console: [],
+    asisten: 0,
+    lampiran: 0,
+    survei: []
+  }
   page.on('pageerror', e => page.log.pageErrors.push(String(e.message)))
   page.on('console', m => {
     if (m.type() === 'error') page.log.console.push(m.text())
@@ -93,9 +107,19 @@ async function openPage(viewport, { scheme = 'light', touch } = {}) {
   return page
 }
 
-// Pencegat: lampiran (PDF) dan POST Asisten. `opsi` dapat diubah selama uji.
+// Halaman survei palsu untuk bingkai. Isinya bukan survei SPBE; hanya cukup untuk menguji bingkai kita.
+const HALAMAN_SURVEI =
+  '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Survei uji</title></head><body><h1 id="ok">Survei uji</h1><button id="tombol" type="button">Kirim</button></body></html>'
+
+// Pencegat: lampiran (PDF), survei, dan POST Asisten. `opsi` dapat diubah selama uji.
 async function pasangPencegat(page, opsi = {}) {
-  page.opsi = { lampiran: 'ok', asisten: null, detail: null, ...opsi }
+  page.opsi = {
+    lampiran: 'ok',
+    asisten: null,
+    detail: null,
+    survei: 'ok',
+    ...opsi
+  }
   await page.setRequestInterception(true)
   page.on('request', async req => {
     const u = req.url()
@@ -125,6 +149,19 @@ async function pasangPencegat(page, opsi = {}) {
           })
         }
         return await req.continue()
+      }
+      if (u.startsWith('https://surveidigital.spbe.go.id/')) {
+        page.log.survei.push({
+          url: u,
+          referer: req.headers().referer ?? null
+        })
+        // 'macet': permintaan ditahan (tidak dijawab) untuk menguji batas waktu memuat.
+        if (page.opsi.survei === 'macet') return
+        return await req.respond({
+          status: 200,
+          contentType: 'text/html; charset=utf-8',
+          body: HALAMAN_SURVEI
+        })
       }
       if (u.includes('/asisten/')) {
         page.log.asisten += 1
@@ -379,6 +416,10 @@ try {
       check(
         /Asisten AI\./.test(isi) === ASISTEN,
         `kebijakan/${nama}: butir Asisten AI hanya terbit bila Asisten aktif (${ASISTEN})`
+      )
+      check(
+        /Survei Digital SPBE/.test(isi) === SURVEI,
+        `kebijakan/${nama}: butir Survei Digital SPBE hanya terbit bila Survei aktif (${SURVEI})`
       )
       check(
         /WhatsApp\./.test(isi.replace(/Tombol WhatsApp membuka/g, '')) ===
@@ -822,12 +863,36 @@ try {
   // ---------- Tombol kanan bawah ----------
   await section('kanan bawah: keadaan konfigurasi', async () => {
     const page = await openPage(DESKTOP)
+    await pasangPencegat(page)
     await go(page, '/')
     const ada = (await page.$('.fabs')) !== null
     check(
-      ada === (ASISTEN || WA !== ''),
-      `kanan bawah: widget dirender hanya bila ada fitur aktif (${ASISTEN}, ${WA !== ''})`
+      ada === N_BUTIR > 0,
+      `kanan bawah: widget dirender hanya bila ada fitur aktif (${SURVEI}, ${ASISTEN}, ${WA !== ''})`
     )
+    check(
+      ((await page.$('#survei-panel')) !== null) === SURVEI &&
+        ((await page.$('.fab-survei')) !== null) === SURVEI,
+      `kanan bawah: tombol dan panel Survei hanya dirender bila Survei aktif (${SURVEI})`
+    )
+    check(
+      (await page.$('iframe')) === null,
+      'kanan bawah: tidak ada bingkai (iframe) sebelum panel Survei dibuka'
+    )
+    if (ada) {
+      const bentuk = await page.$eval('.fabs', el => ({
+        mode: el.dataset.mode,
+        n: el.dataset.n,
+        fabs: document.documentElement.dataset.fabs
+      }))
+      check(
+        bentuk.n === String(N_BUTIR) &&
+          bentuk.fabs === String(N_BUTIR) &&
+          bentuk.mode === (N_BUTIR === 1 ? 'satu' : 'menu'),
+        `kanan bawah: bentuk mengikuti jumlah butir aktif (${N_BUTIR})`,
+        JSON.stringify(bentuk)
+      )
+    }
     check(
       ((await page.$('#chat-panel')) !== null) === ASISTEN,
       'kanan bawah: panel Asisten hanya dirender bila Asisten aktif'
@@ -840,14 +905,14 @@ try {
       ((await page.$('.fab-chat')) !== null) === ASISTEN,
       'kanan bawah: tombol Asisten hanya dirender bila Asisten aktif'
     )
-    if (!ASISTEN) {
+    if (N_BUTIR <= 1) {
       check(
         (await page.$('.fab-trigger')) === null,
-        'kanan bawah: tanpa Asisten tidak ada pemicu menu'
+        'kanan bawah: satu butir atau kurang tidak punya pemicu menu'
       )
       check(
         (await page.$('#fab-menu')) === null,
-        'kanan bawah: tanpa Asisten tidak ada menu'
+        'kanan bawah: satu butir atau kurang tidak punya menu'
       )
     }
     check(
@@ -855,10 +920,15 @@ try {
       'kanan bawah: tidak ada permintaan ke Asisten sebelum dibuka',
       `n=${page.log.asisten}`
     )
+    check(
+      page.log.survei.length === 0,
+      'kanan bawah: tidak ada permintaan ke SPBE sebelum panel Survei dibuka',
+      JSON.stringify(page.log.survei)
+    )
     await page.close()
   })
 
-  if (ASISTEN && WA !== '') {
+  if (ASISTEN && WA !== '' && !SURVEI) {
     await section('kanan bawah: desktop dua tombol', async () => {
       const page = await openPage(DESKTOP)
       await go(page, '/')
@@ -1072,7 +1142,7 @@ try {
     )
   }
 
-  if (WA !== '' && !ASISTEN) {
+  if (WA !== '' && !ASISTEN && !SURVEI) {
     await section('kanan bawah: hanya WhatsApp', async () => {
       for (const [nama, vp] of [
         ['desktop', DESKTOP],
@@ -1112,7 +1182,7 @@ try {
     })
   }
 
-  if (ASISTEN && WA === '') {
+  if (ASISTEN && WA === '' && !SURVEI) {
     await section('kanan bawah: hanya Asisten', async () => {
       for (const [nama, vp] of [
         ['desktop', DESKTOP],
@@ -1503,7 +1573,7 @@ try {
     })
   }
 
-  if (ASISTEN || WA !== '') {
+  if (N_BUTIR > 0) {
     await section('kanan bawah: footer dan konten', async () => {
       for (const [nama, vp] of [
         ['desktop', DESKTOP],
@@ -1552,6 +1622,409 @@ try {
           await page.close()
         }
       }
+    })
+  }
+
+  // ---------- Survei layanan (bingkai Survei Digital SPBE) ----------
+  if (SURVEI) {
+    const URUTAN = [
+      'survei',
+      ...(ASISTEN ? ['chat'] : []),
+      ...(WA !== '' ? ['wa'] : [])
+    ]
+    const bukaSurvei = async page => {
+      await page.click('.fab-survei')
+      await page.waitForSelector('#survei-panel:not([hidden])', {
+        timeout: 4000
+      })
+    }
+    const bingkaiSurvei = page =>
+      page
+        .frames()
+        .find(f => f.url().startsWith('https://surveidigital.spbe.go.id/'))
+
+    await section('survei: tombol dan panel di desktop', async () => {
+      const page = await openPage(DESKTOP)
+      await pasangPencegat(page)
+      await go(page, '/')
+
+      // Urutan dan ukuran: Survei paling atas, lalu Asisten, lalu WhatsApp.
+      const tombol = await page.$$eval(
+        '.fabs .fab-survei, .fabs .fab-chat, .fabs .fab-wa',
+        els =>
+          els.map(x => {
+            const r = x.getBoundingClientRect()
+            return {
+              nama: /fab-(survei|chat|wa)/.exec(x.className)[1],
+              w: r.width,
+              h: r.height,
+              kanan: innerWidth - r.right,
+              y: r.y,
+              b: r.bottom
+            }
+          })
+      )
+      tombol.sort((a, b) => a.y - b.y)
+      check(
+        tombol.map(t => t.nama).join() === URUTAN.join(),
+        'survei/desktop: urutan tombol dari atas: Survei, Asisten, WhatsApp (yang aktif)',
+        JSON.stringify(tombol)
+      )
+      check(
+        tombol.every(t => t.w === 52 && t.h === 52 && t.kanan === 16),
+        'survei/desktop: tombol bulat 52 px, 16 px dari tepi kanan',
+        JSON.stringify(tombol)
+      )
+      check(
+        tombol.every((t, i) => i === 0 || t.y - tombol[i - 1].b === 12),
+        'survei/desktop: celah antartombol 12 px'
+      )
+      const nama = await page.$eval('.fab-survei', b => ({
+        label: b.textContent.replace(/\s+/g, ' ').trim(),
+        exp: b.getAttribute('aria-expanded'),
+        ctl: b.getAttribute('aria-controls')
+      }))
+      check(
+        /survei/i.test(nama.label) &&
+          nama.exp === 'false' &&
+          nama.ctl === 'survei-panel',
+        'survei/desktop: nama aksesibel memuat "survei", aria-expanded=false, aria-controls=survei-panel',
+        JSON.stringify(nama)
+      )
+      check(
+        (await page.$('iframe')) === null && page.log.survei.length === 0,
+        'survei/desktop: tanpa bingkai dan tanpa permintaan ke SPBE sebelum panel dibuka'
+      )
+
+      await bukaSurvei(page)
+      await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+      check(
+        (await active(page)).includes('sv-title'),
+        'survei/desktop: fokus pindah ke judul panel',
+        String(await active(page))
+      )
+      check(
+        (await page.$eval('.fab-survei', b =>
+          b.getAttribute('aria-expanded')
+        )) === 'true',
+        'survei/desktop: aria-expanded=true saat panel terbuka'
+      )
+      const kerangka = await page.$eval('#survei-panel iframe', f => ({
+        src: f.getAttribute('src'),
+        ref: f.getAttribute('referrerpolicy'),
+        sandbox: f.getAttribute('sandbox'),
+        allow: f.getAttribute('allow'),
+        title: f.getAttribute('title')
+      }))
+      check(
+        /^https:\/\/surveidigital\.spbe\.go\.id\/embed\/survey\/[\w=-]+\/embed\/view\/\?jenis_layanan=[^ ]+$/.test(
+          kerangka.src
+        ) && !/ /.test(kerangka.src),
+        'survei/desktop: src bingkai berasal dari alamat resmi SPBE dan spasi dienkode',
+        kerangka.src
+      )
+      check(
+        kerangka.ref === 'origin' &&
+          kerangka.sandbox === 'allow-scripts allow-same-origin allow-forms' &&
+          kerangka.allow === '' &&
+          /Survei/.test(kerangka.title ?? ''),
+        'survei/desktop: bingkai memakai referrerpolicy=origin, sandbox tanpa navigasi/popup/modal, allow kosong, dan title',
+        JSON.stringify(kerangka)
+      )
+      await page.waitForFunction(
+        () => !document.querySelector('#survei-panel .sv-load'),
+        { timeout: 5000 }
+      )
+      check(
+        page.log.survei.length === 1 &&
+          page.log.survei[0].referer === `${new URL(BASE).origin}/`,
+        'survei/desktop: satu permintaan ke SPBE, Referer hanya asal situs (bukan jalur) walau kebijakan dokumen no-referrer',
+        JSON.stringify(page.log.survei)
+      )
+      const fr = bingkaiSurvei(page)
+      check(
+        fr !== undefined && (await fr.$('#ok')) !== null,
+        'survei/desktop: isi bingkai termuat dari SPBE (halaman palsu)'
+      )
+      check(
+        !(await page.$eval('#survei-panel iframe', f =>
+          f.classList.contains('is-wait')
+        )),
+        'survei/desktop: bingkai tampil setelah selesai dimuat'
+      )
+
+      // Fokus yang masuk ke bingkai (lintas origin) tidak menutup panel.
+      await fr?.click('#tombol')
+      await sleep(300)
+      check(
+        (await vis(page, '#survei-panel')) &&
+          (await page.$eval('.fab-survei', b =>
+            b.getAttribute('aria-expanded')
+          )) === 'true',
+        'survei/desktop: klik di dalam bingkai tidak menutup panel'
+      )
+      await axe(page, 'survei/desktop terbuka')
+
+      // Esc (fokus di panel) menutup, bingkai dilepas, fokus kembali ke tombol Survei.
+      await page.focus('#sv-title')
+      await page.keyboard.press('Escape')
+      await sleep(250)
+      check(
+        !(await vis(page, '#survei-panel')) &&
+          (await page.$('iframe')) === null,
+        'survei/desktop: Esc menutup panel dan melepas bingkai'
+      )
+      check(
+        (await active(page)).includes('fab-survei'),
+        'survei/desktop: fokus kembali ke tombol Survei',
+        String(await active(page))
+      )
+
+      // Dibuka lagi: bingkai dibuat ulang (permintaan baru), lalu ditutup dengan tombol Tutup.
+      await bukaSurvei(page)
+      await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+      await page.waitForFunction(() => !document.querySelector('.sv-load'), {
+        timeout: 5000
+      })
+      check(
+        page.log.survei.length === 2,
+        'survei/desktop: membuka lagi membuat bingkai baru',
+        `n=${page.log.survei.length}`
+      )
+      await page.click('#survei-panel .icon-btn')
+      await sleep(250)
+      check(
+        !(await vis(page, '#survei-panel')) &&
+          (await active(page)).includes('fab-survei'),
+        'survei/desktop: tombol Tutup menutup panel dan mengembalikan fokus'
+      )
+
+      // Tautan Kebijakan Privasi di panel menuju bagian Pihak ketiga.
+      await bukaSurvei(page)
+      await page.click('#survei-panel .sv-foot a')
+      await page.waitForFunction(
+        () =>
+          location.pathname === '/kebijakan-privasi' && location.hash === '#s4',
+        { timeout: 5000 }
+      )
+      pass('survei/desktop: tautan Kebijakan Privasi di panel menuju #s4')
+
+      await sehat(page, 'survei/desktop')
+      await page.close()
+    })
+
+    if (ASISTEN) {
+      await section('survei: tidak bersamaan dengan Asisten', async () => {
+        const page = await openPage(DESKTOP)
+        await pasangPencegat(page)
+        await go(page, '/')
+        await bukaSurvei(page)
+        await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+        await page.click('.fab-chat')
+        await sleep(300)
+        check(
+          !(await vis(page, '#survei-panel')) &&
+            (await vis(page, '#chat-panel')) &&
+            (await page.$('iframe')) === null,
+          'survei+asisten: membuka Asisten menutup Survei dan melepas bingkainya'
+        )
+        await page.click('.fab-survei')
+        await sleep(300)
+        check(
+          (await vis(page, '#survei-panel')) &&
+            !(await vis(page, '#chat-panel')),
+          'survei+asisten: membuka Survei menutup Asisten'
+        )
+        await sehat(page, 'survei+asisten')
+        await page.close()
+      })
+    }
+
+    await section('survei: ponsel dan tablet', async () => {
+      for (const [nama, vp] of [
+        ['ponsel', PHONE],
+        ['tablet', TABLET]
+      ]) {
+        const page = await openPage(vp)
+        await pasangPencegat(page)
+        await go(page, '/')
+        if (N_BUTIR >= 2) {
+          check(
+            (await vis(page, '.fab-trigger')) &&
+              !(await vis(page, '.fab-menu')),
+            `survei/${nama}: satu pemicu, menu tertutup`
+          )
+          await page.click('.fab-trigger')
+          await sleep(250)
+          const baris = await page.$$eval('.fab-menu .fab-opt', o =>
+            o.map(x => ({
+              nama: /fab-(survei|chat|wa)/.exec(x.className)[1],
+              h: x.getBoundingClientRect().height
+            }))
+          )
+          check(
+            baris.map(b => b.nama).join() === URUTAN.join() &&
+              baris.every(b => b.h >= 56),
+            `survei/${nama}: menu berbaris Survei, Asisten, WhatsApp (yang aktif), tinggi >= 56 px`,
+            JSON.stringify(baris)
+          )
+          await axe(page, `survei/${nama}: menu terbuka`)
+          await page.click('.fab-menu .fab-survei')
+        } else {
+          check(
+            (await page.$('.fab-trigger')) === null &&
+              (await vis(page, '.fab-solo.fab-survei')),
+            `survei/${nama}: satu tombol bulat langsung, tanpa pemicu`
+          )
+          await page.click('.fab-solo.fab-survei')
+        }
+        await page.waitForSelector('#survei-panel:not([hidden])', {
+          timeout: 4000
+        })
+        await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+        await sleep(300)
+        check(
+          !(await vis(page, '.fab-menu')) && !(await vis(page, '.fab-trigger')),
+          `survei/${nama}: menu menutup dan pemicu/tombol digantikan panel`
+        )
+        const p = await rect(page, '#survei-panel')
+        if (vp === PHONE) {
+          check(
+            p.x === 0 && p.w === 360 && p.y === 0 && p.b === 800,
+            'survei/ponsel: panel memenuhi layar',
+            JSON.stringify(p)
+          )
+        } else {
+          check(
+            p.w === 400 && 768 - p.r === 16 && 1024 - p.b === 16,
+            'survei/tablet: panel 400 px di sudut kanan bawah',
+            JSON.stringify(p)
+          )
+        }
+        check(
+          (await active(page)).includes('sv-title'),
+          `survei/${nama}: fokus di judul panel`
+        )
+        await axe(page, `survei/${nama}: panel terbuka`)
+        await page.keyboard.press('Escape')
+        await sleep(250)
+        check(
+          !(await vis(page, '#survei-panel')) &&
+            (await page.$('iframe')) === null,
+          `survei/${nama}: Esc menutup panel dan melepas bingkai`
+        )
+        check(
+          (await active(page)).includes(
+            N_BUTIR >= 2 ? 'fab-trigger' : 'fab-survei'
+          ),
+          `survei/${nama}: fokus kembali ke ${N_BUTIR >= 2 ? 'pemicu' : 'tombol Survei'}`,
+          String(await active(page))
+        )
+        await sehat(page, `survei/${nama}`)
+        await page.close()
+      }
+    })
+
+    await section('survei: ruang footer dan posisi panel', async () => {
+      const page = await openPage(DESKTOP)
+      await pasangPencegat(page)
+      await go(page, '/')
+      const ruang = await page.$eval('.footer', f =>
+        parseInt(getComputedStyle(f).paddingBottom, 10)
+      )
+      const harap = { 1: 96, 2: 144, 3: 208 }[N_BUTIR]
+      check(
+        ruang === harap,
+        `survei/desktop: ruang bawah footer ${harap} px untuk ${N_BUTIR} tombol`,
+        `${ruang}px`
+      )
+      await bukaSurvei(page)
+      await sleep(300)
+      const atas = Math.min(
+        ...(await page.$$eval('.fabs .fab-survei', e =>
+          e.map(x => x.getBoundingClientRect().y)
+        ))
+      )
+      const p = await rect(page, '#survei-panel')
+      check(
+        p.b <= atas - 8 && p.y >= 0,
+        'survei/desktop: panel di atas tumpukan tombol dan muat di layar',
+        `${JSON.stringify(p)} atas=${atas}`
+      )
+      await page.close()
+      const kecil = await openPage({ width: 1024, height: 600 })
+      await pasangPencegat(kecil)
+      await go(kecil, '/')
+      await bukaSurvei(kecil)
+      await sleep(300)
+      const pk = await rect(kecil, '#survei-panel')
+      check(
+        pk.y >= 0,
+        'survei/1024x600: panel tidak keluar dari layar di jendela pendek',
+        JSON.stringify(pk)
+      )
+      await kecil.close()
+    })
+
+    await section('survei: bingkai macet lalu coba lagi', async () => {
+      const page = await openPage(DESKTOP)
+      await pasangPencegat(page, { survei: 'macet' })
+      await go(page, '/')
+      await bukaSurvei(page)
+      await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+      check(
+        await vis(page, '#survei-panel .sv-load'),
+        'survei/macet: keadaan memuat tampil selama bingkai belum selesai'
+      )
+      check(
+        await page.$eval('#survei-panel iframe', f =>
+          f.classList.contains('is-wait')
+        ),
+        'survei/macet: bingkai tersembunyi sampai selesai dimuat'
+      )
+      await page.waitForSelector('#survei-panel .sv-err', { timeout: 20000 })
+      check(
+        /Survei tidak dapat dimuat/.test(
+          (await text(page, '#survei-panel .sv-err')) ?? ''
+        ) && (await page.$('iframe')) === null,
+        'survei/macet: setelah 15 detik tampil "Survei tidak dapat dimuat" dan bingkai dilepas'
+      )
+      page.opsi.survei = 'ok'
+      await page.click('#survei-panel .sv-err button')
+      await page.waitForSelector('#survei-panel iframe', { timeout: 4000 })
+      await page.waitForFunction(() => !document.querySelector('.sv-load'), {
+        timeout: 5000
+      })
+      check(
+        (await page.$('#survei-panel .sv-err')) === null &&
+          bingkaiSurvei(page) !== undefined,
+        'survei/macet: "Coba lagi" membuat bingkai baru yang termuat'
+      )
+      await page.close()
+    })
+
+    await section('survei: tidak ada di aplikasi Android', async () => {
+      const page = await openPage(PHONE)
+      await page.evaluateOnNewDocument(() => {
+        window.Capacitor = {
+          isNativePlatform: () => true,
+          getPlatform: () => 'android'
+        }
+      })
+      await pasangPencegat(page)
+      await go(page, '/')
+      check(
+        (await page.$('.fab-survei')) === null &&
+          (await page.$('#survei-panel')) === null &&
+          (await page.$('iframe')) === null,
+        'survei/android: tombol, panel, dan bingkai tidak dirender'
+      )
+      check(
+        page.log.survei.length === 0,
+        'survei/android: tidak ada permintaan ke SPBE',
+        JSON.stringify(page.log.survei)
+      )
+      await page.close()
     })
   }
 

@@ -3,6 +3,7 @@
 // Nilai ditanam ke bundel saat build (publik), jadi jangan isi rahasia.
 // Quasar 3 hanya meneruskan variabel berawalan JDIH_ ke klien.
 
+import { SURVEI_ORIGIN } from '@/config/hosts.js'
 import { stripControl } from '@/utils/chars.js'
 
 export const DEFAULT_NEWS_FILTER = ['produk hukum', 'peraturan daerah', 'dprd']
@@ -116,6 +117,46 @@ export function parseAsistenUrl(raw) {
 }
 
 export const ASISTEN_URL = parseAsistenUrl(import.meta.env.JDIH_ASISTEN_URL)
+
+// Alamat bingkai survei resmi (Survei Digital SPBE): origin tetap, jalur
+// /embed/survey/<token>/embed/view/. Token adalah bagian publik dari alamat
+// embed (terlihat di HTML situs mana pun yang menyematnya), tetapi tetap diisi
+// lewat .env, bukan ditulis di repo.
+const SURVEI_PATH_RE = /^\/embed\/survey\/[\w=-]{16,1500}\/embed\/view\/$/
+export const SURVEI_LAYANAN_MAX_LENGTH = 80
+
+/**
+ * Mengubah JDIH_SURVEI_URL menjadi alamat bingkai survei yang aman, atau
+ * kosong. Diterima hanya: https, origin persis SURVEI_ORIGIN (tanpa userinfo,
+ * port, atau fragmen), jalur /embed/survey/<token>/embed/view/, dan satu
+ * parameter kueri `jenis_layanan` (teks polos). Kueri lain dibuang. Spasi pada
+ * nilai dienkode ulang. Kosong atau tidak valid: tombol Survei, panelnya, dan
+ * butir kebijakannya tidak dirender.
+ * @returns {string}
+ */
+export function parseSurveiUrl(raw) {
+  const text = raw === undefined || raw === null ? '' : String(raw).trim()
+  if (text === '' || text.length > 2048) return ''
+  let url
+  try {
+    url = new URL(text)
+  } catch {
+    return ''
+  }
+  if (url.protocol !== 'https:' || url.origin !== SURVEI_ORIGIN) return ''
+  if (url.username !== '' || url.password !== '' || url.hash !== '') return ''
+  if (!SURVEI_PATH_RE.test(url.pathname)) return ''
+  const layanan = stripControl(url.searchParams.get('jenis_layanan') ?? '', ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (layanan.length > SURVEI_LAYANAN_MAX_LENGTH) return ''
+  const base = `${SURVEI_ORIGIN}${url.pathname}`
+  return layanan === ''
+    ? base
+    : `${base}?jenis_layanan=${encodeURIComponent(layanan)}`
+}
+
+export const SURVEI_URL = parseSurveiUrl(import.meta.env.JDIH_SURVEI_URL)
 
 export const KEBIJAKAN_MAX_LENGTH = 200
 

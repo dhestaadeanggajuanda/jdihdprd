@@ -3508,6 +3508,16 @@ html[data-a11y-motion='off'] *::after {
 [data-theme='dark'] .fabs {
   --ring-in: var(--ground);
 }
+/* --fab-h: tinggi tumpukan tombol >= 1024 px (n x 52 px + celah 12 px); dipakai posisi panel. */
+.fabs {
+  --fab-h: 116px;
+}
+.fabs[data-n='1'] {
+  --fab-h: 52px;
+}
+.fabs[data-n='3'] {
+  --fab-h: 180px;
+}
 .fab-trigger,
 .fab-solo {
   position: relative;
@@ -3547,6 +3557,18 @@ html[data-a11y-motion='off'] *::after {
 }
 .fab-solo.fab-wa:hover {
   background: #0e7a6e;
+}
+/* Survei: garis biru di atas permukaan (bukan isian), agar berbeda dari Asisten (biru penuh) dan WhatsApp (hijau). */
+.fab-solo.fab-survei {
+  background: var(--surface);
+  color: var(--blue);
+  border-color: var(--blue);
+  box-shadow:
+    0 0 0 2px var(--ring-in),
+    0 2px 8px var(--shadow);
+}
+.fab-solo.fab-survei:hover {
+  background: var(--blue-tint);
 }
 .fab-trigger .i,
 .fab-solo .i {
@@ -3612,6 +3634,11 @@ html[data-a11y-motion='off'] *::after {
   background: var(--wa);
   color: #fff;
 }
+.fab-opt.fab-survei .fab-ico {
+  background: var(--blue-tint);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 2px var(--blue);
+}
 .fab-opt .fab-lbl {
   flex: 1;
   min-width: 0;
@@ -3672,17 +3699,18 @@ html[data-a11y-motion='off'] *::after {
   box-shadow: none;
 }
 
-/* Panel Asisten */
-.chat {
+/* Panel Asisten dan panel Survei (bentuk yang sama; tidak pernah terbuka bersamaan) */
+.chat,
+.sv {
   position: fixed;
   right: 16px;
-  bottom: calc(var(--fab-b) + 128px);
+  bottom: calc(var(--fab-b) + var(--fab-h) + 12px);
   display: flex;
   flex-direction: column;
   width: 400px;
   max-width: calc(100vw - 32px);
   height: 540px;
-  max-height: calc(100dvh - var(--fab-b) - 216px);
+  max-height: calc(100dvh - var(--fab-b) - var(--fab-h) - 100px);
   overflow: hidden;
   background: var(--surface);
   color: var(--ink);
@@ -3690,8 +3718,12 @@ html[data-a11y-motion='off'] *::after {
   border-radius: var(--r-lg);
   box-shadow: 0 12px 32px var(--shadow);
 }
-.chat[hidden] {
+.chat[hidden],
+.sv[hidden] {
   display: none;
+}
+.sv {
+  height: 520px;
 }
 .chat-head {
   flex: none;
@@ -3978,9 +4010,102 @@ a.src:hover {
   line-height: 1rem;
   color: var(--ink-2);
 }
+/* Panel Survei: kepala dan kaki memakai pola panel Asisten; badan berisi bingkai Survei Digital SPBE. */
+.sv-head h2 {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.125rem;
+  line-height: 1.625rem;
+}
+.sv-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-2);
+}
+.sv-body > * {
+  grid-area: 1 / 1;
+}
+.sv-state {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-2);
+}
+.sv-state p {
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+}
+.sv-err h3 {
+  font-size: 1.0625rem;
+  line-height: 1.5rem;
+  color: var(--ink);
+}
+.sv-err-ico {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bad-bg);
+  color: var(--bad);
+}
+.sv-err-ico .i {
+  width: 28px;
+  height: 28px;
+}
+.sv-spin {
+  width: 36px;
+  height: 36px;
+  border: 4px solid var(--line-strong);
+  border-top-color: var(--blue);
+  border-radius: 50%;
+  animation: sv-spin 0.9s linear infinite;
+}
+@keyframes sv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* Bingkai: latar putih karena halaman SPBE tidak mengikuti tema kita. Tersembunyi (dan keluar dari urutan fokus) sampai selesai dimuat. */
+.sv-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fff;
+}
+.sv-frame.is-wait {
+  visibility: hidden;
+}
+.sv-foot {
+  flex: none;
+  display: grid;
+  gap: 4px;
+  padding: 12px 16px 10px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.sv-note {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  color: var(--ink-2);
+}
+.sv .btn-sm {
+  height: 48px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
 
 /* Ruang bawah footer: widget aksesibilitas (>= 1024 px), satu tombol kanan bawah
-   (600-1023 px), atau dua tombol bertumpuk (>= 1024 px, data-fabs="dua"). */
+   (600-1023 px), atau tombol bertumpuk (>= 1024 px): data-fabs = jumlah butir
+   (2 = 144 px, 3 = 208 px). */
 @media (min-width: 600px) {
   .fabs {
     --fab-b: 16px;
@@ -3995,10 +4120,12 @@ a.src:hover {
 /* < 1024 px: satu tombol. Saat panel Asisten terbuka, pemicu disembunyikan dan panel menempati tempatnya. */
 @media (max-width: 1023.98px) {
   .fabs.is-open .fab-trigger,
-  .fabs.is-open .fab-solo.fab-chat {
+  .fabs.is-open .fab-solo.fab-chat,
+  .fabs.is-open .fab-solo.fab-survei {
     display: none;
   }
-  .chat {
+  .chat,
+  .sv {
     bottom: var(--fab-b);
     max-height: calc(100dvh - var(--fab-b) - 88px);
   }
@@ -4013,7 +4140,8 @@ a.src:hover {
   .fabs.is-away:focus-within {
     transform: none;
   }
-  .chat {
+  .chat,
+  .sv {
     top: env(safe-area-inset-top);
     right: 0;
     bottom: 0;
@@ -4027,7 +4155,7 @@ a.src:hover {
     box-shadow: none;
   }
 }
-/* >= 1024 px: dua tombol bulat bertumpuk (Asisten di atas, WhatsApp di bawah); label menjadi tooltip */
+/* >= 1024 px: tombol bulat bertumpuk (Survei di atas, lalu Asisten, WhatsApp di bawah); label menjadi tooltip */
 @media (min-width: 1024px) {
   .footer {
     padding-bottom: 88px;
@@ -4035,19 +4163,22 @@ a.src:hover {
   html {
     scroll-padding-bottom: 88px;
   }
-  html[data-fabs='dua'] .footer {
+  html[data-fabs='2'] .footer {
     padding-bottom: 144px;
   }
-  html[data-fabs='dua'] {
+  html[data-fabs='2'] {
     scroll-padding-bottom: 144px;
   }
-  .chat {
-    bottom: calc(var(--fab-b) + 128px);
-    max-height: calc(100dvh - var(--fab-b) - 216px);
+  html[data-fabs='3'] .footer {
+    padding-bottom: 208px;
   }
-  .fabs:not([data-mode='dua']) .chat {
-    bottom: calc(var(--fab-b) + 64px);
-    max-height: calc(100dvh - var(--fab-b) - 152px);
+  html[data-fabs='3'] {
+    scroll-padding-bottom: 208px;
+  }
+  .chat,
+  .sv {
+    bottom: calc(var(--fab-b) + var(--fab-h) + 12px);
+    max-height: calc(100dvh - var(--fab-b) - var(--fab-h) - 100px);
   }
   .fab-trigger {
     display: none;
@@ -4085,6 +4216,17 @@ a.src:hover {
   }
   .fab-opt.fab-wa:hover {
     background: #0e7a6e;
+  }
+  .fab-opt.fab-survei {
+    background: var(--surface);
+    color: var(--blue);
+    border-color: var(--blue);
+    box-shadow:
+      0 0 0 2px var(--ring-in),
+      0 2px 8px var(--shadow);
+  }
+  .fab-opt.fab-survei:hover {
+    background: var(--blue-tint);
   }
   .fab-opt .fab-ico {
     display: contents;

@@ -35,6 +35,9 @@
           mereka melihat alamat IP Anda.<template v-if="adaWhatsapp">
             Tombol WhatsApp membuka WhatsApp (Meta) hanya saat Anda
             menekannya.</template
+          ><template v-if="adaSurvei">
+            Panel Survei baru memuat layanan Survei Digital SPBE saat Anda
+            membukanya, dan server mereka melihat alamat IP Anda.</template
           ></span
         >
       </li>
@@ -95,6 +98,16 @@
       pengiriman yang dipakai disebut di halaman ini dan baru berjalan setelah
       Anda mengaktifkannya sendiri.</p
     >
+    <p v-if="adaSurvei"
+      ><b>Survei layanan (Survei Digital SPBE).</b> Panel Survei menampilkan
+      formulir dari surveidigital.spbe.go.id, layanan pihak ketiga yang dikelola
+      secara nasional. Formulir itu hanya dimuat saat Anda membuka panel Survei,
+      bukan saat halaman dibuka. Saat itu server mereka menerima alamat IP Anda
+      dan alamat situs ini sebagai asal permintaan (kami mengizinkannya agar
+      survei dapat dibuka). Jawaban Anda dikirim langsung ke mereka, tidak lewat
+      server JDIH, dan kebijakan mereka yang berlaku. Mengisi survei bersifat
+      sukarela.</p
+    >
     <p v-if="adaAsisten"
       ><b>Asisten AI.</b> Pertanyaan yang Anda ketik ke Asisten JDIH diproses
       oleh model AI di
@@ -153,7 +166,7 @@ import NavLink from '@/components/NavLink.vue'
 import PolicyFill from '@/components/PolicyFill.vue'
 import PolicyLayout from '@/components/PolicyLayout.vue'
 import { KEBIJAKAN } from '@/config/env.js'
-import { ASISTEN_AKTIF, WHATSAPP_AKTIF } from '@/config/fitur.js'
+import { ASISTEN_AKTIF, SURVEI_AKTIF, WHATSAPP_AKTIF } from '@/config/fitur.js'
 import { useProfilDaftar } from '@/composables/useProfilDaftar.js'
 
 const TOC = [
@@ -166,7 +179,8 @@ const TOC = [
   { id: 's7', label: 'Hak Anda dan perubahan kebijakan' }
 ]
 
-// Butir Asisten AI dan WhatsApp hanya terbit bila fiturnya benar-benar aktif.
+// Butir Survei, Asisten AI, dan WhatsApp hanya terbit bila fiturnya benar-benar aktif.
+const adaSurvei = SURVEI_AKTIF
 const adaAsisten = ASISTEN_AKTIF
 const adaWhatsapp = WHATSAPP_AKTIF
 

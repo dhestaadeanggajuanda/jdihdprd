@@ -290,5 +290,16 @@ export const ICONS = {
     ['path', { d: 'M21 8V5a2 2 0 0 0-2-2h-3' }],
     ['path', { d: 'M3 16v3a2 2 0 0 0 2 2h3' }],
     ['path', { d: 'M16 21h3a2 2 0 0 0 2-2v-3' }]
+  ],
+  // Survei layanan (papan klip dengan centang)
+  'clipboard-check': [
+    ['rect', { x: '8', y: '2', width: '8', height: '4', rx: '1', ry: '1' }],
+    [
+      'path',
+      {
+        d: 'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'
+      }
+    ],
+    ['path', { d: 'm9 14 2 2 4-4' }]
   ]
 }

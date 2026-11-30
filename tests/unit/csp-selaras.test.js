@@ -5,7 +5,11 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { API_ORIGIN, MEDIACENTER_ORIGIN } from '@/config/hosts.js'
+import {
+  API_ORIGIN,
+  MEDIACENTER_ORIGIN,
+  SURVEI_ORIGIN
+} from '@/config/hosts.js'
 
 // Jalur lewat node:path (bukan new URL): di lingkungan jsdom, URL milik jsdom salah menguraikan jalur file.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -38,6 +42,7 @@ function metaCsp() {
       m[2]
         .replaceAll('${API_ORIGIN}', API_ORIGIN)
         .replaceAll('${MEDIACENTER_ORIGIN}', MEDIACENTER_ORIGIN)
+        .replaceAll('${SURVEI_ORIGIN}', SURVEI_ORIGIN)
         .replaceAll(
           "${connect.join(' ')}",
           `'self' ${API_ORIGIN} ${MEDIACENTER_ORIGIN}`
@@ -70,6 +75,14 @@ describe('CSP: meta (index.html) selaras dengan header nginx', () => {
     const extra = [...header.keys()].filter(k => !meta.has(k))
     expect(extra).toEqual(['frame-ancestors'])
     expect(header.get('frame-ancestors')).toBe("'none'")
+  })
+
+  it('hanya satu origin yang boleh dibingkai: Survei Digital SPBE', () => {
+    expect(meta.get('frame-src')).toBe(SURVEI_ORIGIN)
+    expect(header.get('frame-src')).toBe(SURVEI_ORIGIN)
+    // tanpa child-src: frame-src yang berlaku, dan default-src tetap 'self'
+    expect(header.has('child-src')).toBe(false)
+    expect(header.get('default-src')).toBe("'self'")
   })
 
   it('tidak ada unsafe-eval/unsafe-inline pada script-src, dan koneksi hanya ke dua origin', () => {

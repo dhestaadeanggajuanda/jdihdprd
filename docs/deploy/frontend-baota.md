@@ -35,16 +35,17 @@ di bagian 7):
 
 ## 2. Yang harus Anda isi dari server sendiri
 
-| Nilai                                                            | Dari mana                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Gateway dan subnet `baota_net` (`TRUST_PROXY`, host akun DB)     | `docker network inspect baota_net --format '{{range .IPAM.Config}}subnet={{.Subnet}} gateway={{.Gateway}}{{end}}'`, lalu amati ulang lewat `docker logs jdih_api` (lihat `api/README.md`)            |
-| Baris proxy ke `ildis_app` dan `client_max_body_size`            | vhost situs sekarang (bagian di antara `SALIN-DARI-VHOST-LAMA` di `baota-locations.conf`). Isi bawaan hanyalah dasar yang umum di Baota dan BELUM dicocokkan dengan vhost Anda.                      |
-| Blok `location /` lama                                           | vhost sekarang (untuk blok `LAMA-MULAI`, jalan kembali)                                                                                                                                              |
-| `JDIH_FOOTER_CONTACT`                                            | alamat/kontak footer asli; kosong = kolom Kontak tidak tampil                                                                                                                                        |
-| `JDIH_WHATSAPP`                                                  | nomor WhatsApp resmi instansi untuk tombol kanan bawah; kosong = tombol tidak tampil                                                                                                                 |
-| `JDIH_KEBIJAKAN_*`, `JDIH_ASISTEN_LOKASI`, `JDIH_ASISTEN_SIMPAN` | isian naskah Kebijakan Privasi dan Cookie yang hanya diketahui instansi (kontak, tanggal, masa simpan log, lokasi pemrosesan Asisten); kosong = penanda "[diisi instansi]" dan label "Naskah contoh" |
-| `JDIH_ASISTEN_URL` dan layanan Asisten                           | OPSIONAL; layanan Asisten tidak ada di repo ini. Kosong = tombol Asisten, panelnya, dan butirnya di kebijakan tidak dirender (bagian 9)                                                              |
-| Jalur root SPA, jalur berkas `jdih-security-headers.conf`        | bebas; contoh di bawah memakai `/www/wwwroot/jdih-spa` dan `/www/server/nginx/conf/`                                                                                                                 |
+| Nilai                                                            | Dari mana                                                                                                                                                                                                                     |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gateway dan subnet `baota_net` (`TRUST_PROXY`, host akun DB)     | `docker network inspect baota_net --format '{{range .IPAM.Config}}subnet={{.Subnet}} gateway={{.Gateway}}{{end}}'`, lalu amati ulang lewat `docker logs jdih_api` (lihat `api/README.md`)                                     |
+| Baris proxy ke `ildis_app` dan `client_max_body_size`            | vhost situs sekarang (bagian di antara `SALIN-DARI-VHOST-LAMA` di `baota-locations.conf`). Isi bawaan hanyalah dasar yang umum di Baota dan BELUM dicocokkan dengan vhost Anda.                                               |
+| Blok `location /` lama                                           | vhost sekarang (untuk blok `LAMA-MULAI`, jalan kembali)                                                                                                                                                                       |
+| `JDIH_FOOTER_CONTACT`                                            | alamat/kontak footer asli; kosong = kolom Kontak tidak tampil                                                                                                                                                                 |
+| `JDIH_SURVEI_URL`                                                | OPSIONAL; alamat embed resmi Survei Digital SPBE dari pusat (terikat ke hostname produksi). Diisi di `.env` mesin build, bukan di repo. Kosong = tombol Survei, panelnya, dan butirnya di kebijakan tidak dirender (bagian 9) |
+| `JDIH_WHATSAPP`                                                  | nomor WhatsApp resmi instansi untuk tombol kanan bawah; kosong = tombol tidak tampil                                                                                                                                          |
+| `JDIH_KEBIJAKAN_*`, `JDIH_ASISTEN_LOKASI`, `JDIH_ASISTEN_SIMPAN` | isian naskah Kebijakan Privasi dan Cookie yang hanya diketahui instansi (kontak, tanggal, masa simpan log, lokasi pemrosesan Asisten); kosong = penanda "[diisi instansi]" dan label "Naskah contoh"                          |
+| `JDIH_ASISTEN_URL` dan layanan Asisten                           | OPSIONAL; layanan Asisten tidak ada di repo ini. Kosong = tombol Asisten, panelnya, dan butirnya di kebijakan tidak dirender (bagian 9)                                                                                       |
+| Jalur root SPA, jalur berkas `jdih-security-headers.conf`        | bebas; contoh di bawah memakai `/www/wwwroot/jdih-spa` dan `/www/server/nginx/conf/`                                                                                                                                          |
 
 ## 3. Build (di mesin pengembang atau CI)
 
@@ -52,6 +53,7 @@ di bagian 7):
 cp .env.example .env     # lalu isi:
 #   JDIH_NEWS_FILTER=produk hukum,peraturan daerah,dprd
 #   JDIH_FOOTER_CONTACT=GANTI_ALAMAT_DAN_KONTAK        (kosong = kolom Kontak tidak tampil)
+#   JDIH_SURVEI_URL='GANTI_ALAMAT_EMBED_SPBE'         (kosong = tanpa Survei; lihat bagian 9; beri tanda kutip bila ada spasi)
 #   JDIH_WHATSAPP=GANTI_NOMOR_WHATSAPP                 (kosong = tombol WhatsApp tidak tampil)
 #   JDIH_ASISTEN_URL=                                  (kosong = tanpa Asisten; lihat bagian 9)
 #   JDIH_KEBIJAKAN_KONTAK=...                          (lihat .env.example; kosong = "[diisi instansi]")
@@ -283,7 +285,7 @@ JDIHN (apakah dan bagaimana membaca feed), HTTP/2 dan HTTP/3 (uji memakai HTTP/1
 Baota, alamat gateway di Linux (diamati hanya di Docker Desktop), perangkat Android sungguhan.
 Location regex gaya Baota di uji adalah PERKIRAAN pola bawaan, bukan salinan vhost Anda.
 
-## 9. Pratinjau PDF, WhatsApp, dan Asisten (kanan bawah)
+## 9. Pratinjau PDF, Survei, WhatsApp, dan Asisten (kanan bawah)
 
 **Pratinjau PDF** memakai pdf.js (`pdfjs-dist`, versi dipin di `package.json`) yang dimuat malas saat dibutuhkan.
 Berkasnya diambil dengan `fetch` ke URL lampiran yang sama dengan tombol Unduh, jadi **API dan CSP tidak berubah**
@@ -292,6 +294,26 @@ Berkasnya diambil dengan `fetch` ke URL lampiran yang sama dengan tombol Unduh, 
 `.js`, cache). Aplikasi tidak memakai WebAssembly, jadi CSP tidak perlu `'wasm-unsafe-eval'`. Batas ukuran berkas
 untuk pratinjau 25 MB (nilai awal, `PDF_MAX_BYTES` di `src/services/pdf.js`); berkas yang dialihkan API ke host luar
 (`FILE_REDIRECT_HOSTS`) tidak dapat dipratinjau dan tampil sebagai "berkas di situs lain".
+
+**Survei layanan** (tombol paling atas di kanan bawah, di atas Asisten) menampilkan bingkai (`iframe`) resmi Survei Digital SPBE
+(`surveidigital.spbe.go.id`) di dalam panel, dan hanya dirender bila `JDIH_SURVEI_URL` terisi alamat embed yang valid.
+Bingkai baru dibuat saat pengunjung membuka panel (tidak ada permintaan ke SPBE sebelumnya). Hal yang harus Anda tahu:
+
+- **Header CSP di server WAJIB diperbarui.** `deploy/security-headers.conf` kini memuat `frame-src https://surveidigital.spbe.go.id`
+  (selaras dengan `<meta>`). Salin ulang berkasnya ke `/www/server/nginx/conf/jdih-security-headers.conf` dan reload nginx **sebelum**
+  merilis build yang memuat `JDIH_SURVEI_URL`; tanpa itu browser memblokir bingkai (`default-src 'self'`) dan panel hanya menampilkan
+  kerangka kosong. Periksa: `curl -sI https://<hostname>/ | grep -i content-security-policy` harus memuat `frame-src`.
+- **SPBE hanya melayani bingkai bila permintaannya datang dari hostname yang terdaftar pada token** (diperiksa lewat header Referer;
+  `https://jdih.dprd.singkawangkota.go.id/...` lolos, tanpa Referer atau origin lain menampilkan "Anda Tidak Diizinkan untuk membuka
+  survey ini"). Situs menetapkan `Referrer-Policy: no-referrer`, jadi bingkai membawa `referrerpolicy="origin"` sendiri; kebijakan
+  global tidak perlu diubah dan hanya asal (bukan jalur halaman) yang terkirim. Jangan menambah header yang membuang Referer pada bingkai.
+- **Hanya web.** Aplikasi Android berasal dari `https://localhost` dan ditolak SPBE, jadi tombol Survei tidak ada di Android.
+  Di server pengembangan lokal dan di hostname sementara (Tahap 2) bingkai juga menampilkan penolakan itu; survei asli baru
+  terlihat di hostname produksi.
+- **Uji setelah rilis (manual, sekali):** buka situs di hostname produksi, tekan tombol Survei, pastikan formulir SPBE tampil.
+  **Jangan mengirim jawaban** (tercatat di data SPBE). Bila formulir tidak tampil padahal CSP sudah benar, kemungkinannya cookie
+  pihak ketiga yang diblokir peramban atau batas pengisian per pengunjung dari SPBE; keduanya di luar kendali kita.
+- Kebijakan Privasi dan Kebijakan Cookie otomatis memuat butir Survei Digital SPBE bila survei aktif; naskahnya perlu ditinjau instansi.
 
 **WhatsApp** hanya tautan `https://wa.me/<nomor>?text=...` (tanpa skrip). Nomor dari `JDIH_WHATSAPP`.
 

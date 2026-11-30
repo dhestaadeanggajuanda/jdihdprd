@@ -14,9 +14,19 @@
         >
       </li>
       <li>
-        <AppIcon name="check-circle" size="sm" /><span
+        <AppIcon name="check-circle" size="sm" /><span v-if="adaSurvei"
+          >Tidak ada cookie pelacak, iklan, atau analitik dari kami, dan tidak
+          ada pihak ketiga yang dimuat otomatis.</span
+        ><span v-else
           >Tidak ada cookie pelacak, iklan, atau analitik, baik dari kami maupun
           pihak ketiga.</span
+        >
+      </li>
+      <li v-if="adaSurvei">
+        <AppIcon name="check-circle" size="sm" /><span
+          >Satu pengecualian: panel Survei memuat layanan Survei Digital SPBE
+          hanya bila Anda membukanya. Cookie atau penyimpanan di dalam bingkai
+          itu, bila ada, diatur oleh SPBE, bukan oleh kami (bagian 4).</span
         >
       </li>
       <li>
@@ -26,7 +36,11 @@
         >
       </li>
       <li>
-        <AppIcon name="check-circle" size="sm" /><span
+        <AppIcon name="check-circle" size="sm" /><span v-if="adaSurvei"
+          >Karena itu tidak ada spanduk persetujuan: pihak ketiga baru dimuat
+          setelah Anda sendiri membuka panel Survei, dan panel itu memberi tahu
+          hal tersebut.</span
+        ><span v-else
           >Karena itu tidak ada spanduk persetujuan: tidak ada yang perlu Anda
           terima atau tolak.</span
         >
@@ -79,7 +93,11 @@
     <p
       >Ketiga entri hanya berisi pilihan yang Anda atur sendiri, tidak memuat
       data pribadi, dan tidak dikirim ke server. Tidak ada cookie opsional yang
-      bisa Anda terima atau tolak, jadi spanduk persetujuan tidak diperlukan.</p
+      bisa Anda terima atau tolak, jadi spanduk persetujuan tidak
+      diperlukan.<template v-if="adaSurvei">
+        Satu-satunya pihak ketiga, panel Survei, hanya dimuat setelah Anda
+        membukanya sendiri, dengan keterangan di dalam panel.</template
+      ></p
     >
     <p
       >Bila suatu saat kami menambah layanan yang memakai cookie atau pihak
@@ -87,6 +105,15 @@
     >
 
     <h2 id="s4">4. Pihak ketiga</h2>
+    <p v-if="adaSurvei"
+      ><b>Survei layanan.</b> Panel Survei memuat bingkai dari
+      surveidigital.spbe.go.id (Survei Digital SPBE) hanya setelah Anda
+      membukanya; tidak ada yang dimuat sebelum itu. Cookie atau penyimpanan
+      lokal di dalam bingkai itu, bila ada, diatur dan dikelola oleh SPBE. Kami
+      tidak membaca atau mengendalikannya, dan data itu tidak ikut terhapus oleh
+      tombol “Hapus data tersimpan” di bawah (hapus lewat pengaturan peramban
+      Anda).</p
+    >
     <p
       >Berita dimuat dari Media Center Kota Singkawang tanpa cookie dari kami.
       Bila Anda membuka artikel di situs Media Center, JDIH Nasional, BPHN, atau
@@ -122,7 +149,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import PolicyFill from '@/components/PolicyFill.vue'
 import PolicyLayout from '@/components/PolicyLayout.vue'
 import { KEBIJAKAN } from '@/config/env.js'
-import { ASISTEN_AKTIF } from '@/config/fitur.js'
+import { ASISTEN_AKTIF, SURVEI_AKTIF } from '@/config/fitur.js'
 import { useProfilDaftar } from '@/composables/useProfilDaftar.js'
 import { useToast } from '@/composables/useToast.js'
 import { hapusDataTersimpan } from '@/services/dataTersimpan.js'
@@ -152,6 +179,7 @@ const ENTRI = [
 ]
 
 const adaAsisten = ASISTEN_AKTIF
+const adaSurvei = SURVEI_AKTIF
 const { daftar } = useProfilDaftar()
 const { show } = useToast()
 

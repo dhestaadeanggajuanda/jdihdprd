@@ -14,7 +14,7 @@
 <div class="gal-h">
 <div>
 <h1>Mockup JDIH DPRD Kota Singkawang</h1>
-<p style="margin-top:4px;color:var(--ink-2);max-width:62ch">Arah visual: standar kategori, dikerjakan serapi mungkin. Mockup awal disetujui 2026-11-20 dan sudah menjadi kode. Perubahan susulan (menu <b>Profil</b>, Kebijakan Privasi, Kebijakan Cookie; bagian 6, dan <b>widget aksesibilitas</b>; bagian 7, <b>pratinjau dokumen</b>; bagian 8, serta <b>WhatsApp dan Asisten AI</b>; bagian 9) <b>disetujui 2026-11-27</b> dan sudah dikodekan.</p>
+<p style="margin-top:4px;color:var(--ink-2);max-width:62ch">Arah visual: standar kategori, dikerjakan serapi mungkin. Mockup awal disetujui 2026-11-20 dan sudah menjadi kode. Perubahan susulan (menu <b>Profil</b>, Kebijakan Privasi, Kebijakan Cookie; bagian 6, dan <b>widget aksesibilitas</b>; bagian 7, <b>pratinjau dokumen</b>; bagian 8, serta <b>WhatsApp dan Asisten AI</b>; bagian 9) <b>disetujui 2026-11-27</b> dan sudah dikodekan. Perubahan terbaru, <b>widget Survei layanan</b> (bagian 10, tombol di atas Asisten AI), <b>menunggu persetujuan Anda</b> dan belum dikodekan.</p>
 </div>
 <button class="btn btn-outline" type="button" data-theme-toggle>Ganti tema terang/gelap</button>
 </div>
@@ -157,6 +157,7 @@
 <section class="card tile" aria-labelledby="t10">
 <h2 id="t10">9. WhatsApp dan Asisten AI <span class="badge sample">Disetujui 2026-11-27, sudah dikodekan</span></h2>
 <ul>
+<li><b>Diperbarui 2026-11-30 (menunggu persetujuan, bagian 10):</b> tombol Survei ditambahkan di atas Asisten. Jumlah tombol kini mengikuti butir yang aktif, jadi uraian "dua tombol", "menu dua pilihan", dan "tanpa Asisten = hanya WhatsApp" di bawah menjadi "tiga" dan "Survei + WhatsApp" bila Survei aktif. Tangkapan bertanda "fab", "chat", dan "tanpa-asisten" sudah diambil ulang dengan Survei.</li>
 <li><b>Desktop (1024 px ke atas): dua tombol bulat 52 px</b> di pojok kanan bawah, Asisten AI di atas dan WhatsApp di bawahnya. Label tampil saat hover dan fokus; footer diberi ruang agar tombol tidak menimpa bilah hukum.</li>
 <li><b>Ponsel dan tablet (di bawah 1024 px): satu tombol</b> yang membuka <b>menu dua pilihan</b> (Tanya Asisten JDIH, Chat WhatsApp; baris 56 px). Esc menutup dan fokus kembali ke tombol; menu terbuka ke atas jadi tidak menimpa tab bawah (ponsel) maupun rail kiri (tablet). Di ponsel tombol menyingkir saat halaman digulir ke bawah.</li>
 <li><b>Keadaan produksi awal: Asisten kosong.</b> Selama <code>JDIH_ASISTEN_URL</code> kosong, tombol Asisten, panel, dan menu tidak ada. Yang tersisa hanya tombol WhatsApp: di desktop satu tombol, di bawah 1024 px tombol itu langsung membuka WhatsApp tanpa menu. Tampilan "dua tombol dan menu" di atas adalah keadaan setelah backend siap.</li>
@@ -165,7 +166,7 @@
 <li><b>Backend belum diputuskan</b> (keputusan Anda: mockup dulu). Jawaban di mockup adalah contoh.</li>
 </ul>
 <div class="shots">
-<a href="png/beranda-1280-fab.png"><img src="png/beranda-1280-fab.png" alt="Beranda di desktop dengan tombol Asisten AI dan WhatsApp di kanan bawah, label terlihat" loading="lazy"><span>Tombol · 1280</span></a>
+<a href="png/beranda-1280-fab.png"><img src="png/beranda-1280-fab.png" alt="Beranda di desktop dengan tiga tombol (Survei, Asisten AI, WhatsApp) di kanan bawah, label terlihat" loading="lazy"><span>Tombol · 1280</span></a>
 <a href="png/beranda-1280-chat-awal.png"><img src="png/beranda-1280-chat-awal.png" alt="Panel Asisten JDIH terbuka dengan sapaan, lingkup, dan contoh pertanyaan" loading="lazy"><span>Chat · awal</span></a>
 <a href="png/beranda-1280-chat-jawab.png"><img src="png/beranda-1280-chat-jawab.png" alt="Panel Asisten JDIH dengan jawaban dan kartu sumber" loading="lazy"><span>Chat · jawaban</span></a>
 <a href="png/beranda-1280-chat-memuat.png"><img src="png/beranda-1280-chat-memuat.png" alt="Panel Asisten JDIH saat mencari jawaban" loading="lazy"><span>Chat · memuat</span></a>
@@ -174,23 +175,50 @@
 <a href="png/beranda-1280-chat-gelap.png"><img src="png/beranda-1280-chat-gelap.png" alt="Panel Asisten JDIH mode gelap" loading="lazy"><span>Chat · gelap</span></a>
 <a href="png/beranda-768-chat-jawab.png"><img src="png/beranda-768-chat-jawab.png" alt="Panel Asisten JDIH di tablet" loading="lazy"><span>Chat · tablet 768</span></a>
 <a href="png/beranda-360.png"><img src="png/beranda-360-fold.png" alt="Beranda di ponsel dengan satu tombol di atas tab bawah" loading="lazy"><span>Ponsel · tombol</span></a>
-<a href="png/beranda-360-fab-menu.png"><img src="png/beranda-360-fab-menu.png" alt="Beranda di ponsel dengan menu dua pilihan terbuka di atas tombol" loading="lazy"><span>Ponsel · menu</span></a>
-<a href="png/beranda-360-fab-menu-gelap.png"><img src="png/beranda-360-fab-menu-gelap.png" alt="Menu dua pilihan di ponsel, mode gelap" loading="lazy"><span>Ponsel · menu gelap</span></a>
-<a href="png/beranda-768-fab-menu.png"><img src="png/beranda-768-fab-menu.png" alt="Tablet dengan menu dua pilihan terbuka, rail kiri tidak tertimpa" loading="lazy"><span>Tablet · menu</span></a>
+<a href="png/beranda-360-fab-menu.png"><img src="png/beranda-360-fab-menu.png" alt="Beranda di ponsel dengan menu tiga pilihan terbuka di atas tombol" loading="lazy"><span>Ponsel · menu</span></a>
+<a href="png/beranda-360-fab-menu-gelap.png"><img src="png/beranda-360-fab-menu-gelap.png" alt="Menu tiga pilihan di ponsel, mode gelap" loading="lazy"><span>Ponsel · menu gelap</span></a>
+<a href="png/beranda-768-fab-menu.png"><img src="png/beranda-768-fab-menu.png" alt="Tablet dengan menu tiga pilihan terbuka, rail kiri tidak tertimpa" loading="lazy"><span>Tablet · menu</span></a>
 <a href="png/detail-360-fab-menu.png"><img src="png/detail-360-fab-menu.png" alt="Detail dokumen di ponsel dengan menu terbuka di atas konten" loading="lazy"><span>Ponsel · menu di Detail</span></a>
-<a href="png/beranda-1280-tanpa-asisten.png"><img src="png/beranda-1280-tanpa-asisten.png" alt="Beranda di desktop tanpa tombol Asisten: hanya tombol WhatsApp" loading="lazy"><span>Tanpa Asisten · 1280</span></a>
-<a href="png/beranda-768-tanpa-asisten.png"><img src="png/beranda-768-tanpa-asisten.png" alt="Tablet tanpa tombol Asisten: satu tombol WhatsApp" loading="lazy"><span>Tanpa Asisten · 768</span></a>
-<a href="png/beranda-360-tanpa-asisten.png"><img src="png/beranda-360-tanpa-asisten.png" alt="Ponsel tanpa tombol Asisten: satu tombol WhatsApp" loading="lazy"><span>Tanpa Asisten · 360</span></a>
+<a href="png/beranda-1280-tanpa-asisten.png"><img src="png/beranda-1280-tanpa-asisten.png" alt="Beranda di desktop tanpa tombol Asisten: tombol Survei dan WhatsApp" loading="lazy"><span>Tanpa Asisten · 1280</span></a>
+<a href="png/beranda-768-tanpa-asisten.png"><img src="png/beranda-768-tanpa-asisten.png" alt="Tablet tanpa tombol Asisten: menu dua baris (Survei, WhatsApp)" loading="lazy"><span>Tanpa Asisten · 768</span></a>
+<a href="png/beranda-360-tanpa-asisten.png"><img src="png/beranda-360-tanpa-asisten.png" alt="Ponsel tanpa tombol Asisten: tombol Survei dan WhatsApp" loading="lazy"><span>Tanpa Asisten · 360</span></a>
 <a href="png/beranda-360-chat-awal.png"><img src="png/beranda-360-chat-awal.png" alt="Asisten JDIH layar penuh di ponsel, keadaan awal" loading="lazy"><span>Ponsel · awal</span></a>
 <a href="png/beranda-360-chat-jawab.png"><img src="png/beranda-360-chat-jawab.png" alt="Asisten JDIH layar penuh di ponsel dengan jawaban" loading="lazy"><span>Ponsel · jawaban</span></a>
 <a href="png/beranda-360-chat-galat.png"><img src="png/beranda-360-chat-galat.png" alt="Asisten JDIH layar penuh di ponsel dengan galat layanan" loading="lazy"><span>Ponsel · gangguan</span></a>
-<a href="png/beranda-1280-a11y-footer.png"><img src="png/beranda-1280-a11y-footer.png" alt="Halaman digulir ke footer: tombol kiri (aksesibilitas) dan kanan (Asisten AI, WhatsApp) berada di ruang kosong di bawah bilah hukum" loading="lazy"><span>Digulir ke footer</span></a>
+<a href="png/beranda-1280-a11y-footer.png"><img src="png/beranda-1280-a11y-footer.png" alt="Halaman digulir ke footer: tombol kiri (aksesibilitas) dan kanan (Survei, Asisten AI, WhatsApp) berada di ruang kosong di bawah bilah hukum" loading="lazy"><span>Digulir ke footer</span></a>
 </div>
 <div class="go"><a class="btn btn-tonal" href="beranda.html?chat=awal">Coba Asisten</a><a class="btn btn-outline" href="beranda.html?chat=jawab">Contoh jawaban</a><a class="btn btn-outline" href="beranda.html?chat=galat">Keadaan galat</a><a class="btn btn-outline" href="beranda.html?fabmenu=open">Menu satu tombol (lebar &lt; 1024 px)</a><a class="btn btn-outline" href="beranda-tanpa-asisten.html">Tanpa Asisten</a></div>
 </section>
 
+<section class="card tile" aria-labelledby="t11">
+<h2 id="t11">10. Survei layanan <span class="badge sample">Baru, menunggu persetujuan</span></h2>
+<ul>
+<li><b>Tombol paling atas</b> di tumpukan kanan bawah: Survei, lalu Asisten AI, lalu WhatsApp (permintaan Anda: survei di atas Asisten). Bulat 52 px, <b>garis biru di atas permukaan</b> (bukan isian) agar berbeda dari Asisten (biru penuh) dan WhatsApp (hijau); ikon papan klip dengan centang; label "Isi survei layanan" tampil saat hover dan fokus. Tidak ada warna baru di luar token.</li>
+<li><b>Jumlah tombol mengikuti butir yang aktif</b> (<code>JDIH_SURVEI_URL</code>, <code>JDIH_ASISTEN_URL</code>, <code>JDIH_WHATSAPP</code>; kosong = butirnya tidak dirender sama sekali). Tiga butir: tiga tombol bertumpuk di 1024 px ke atas, satu pemicu dengan menu tiga baris di bawahnya. Dua butir: dua tombol atau menu dua baris. Satu butir: satu tombol bulat yang langsung bekerja. <b>Keadaan awal produksi yang realistis adalah hanya tombol Survei</b>, karena nomor WhatsApp dan backend Asisten belum ada.</li>
+<li><b>Panel Survei</b> memakai pola panel Asisten: 400 px di sudut (di atas tumpukan tombol), layar penuh di ponsel, Esc menutup dan fokus kembali ke tombol. Isinya bingkai (iframe) <b>alamat resmi Survei Digital SPBE</b>; di mockup isi bingkai hanya ilustrasi karena yang asli dirender oleh SPBE. Keadaan: memuat, siap, gagal dimuat (Coba lagi). Panel Survei dan Asisten tidak terbuka bersamaan.</li>
+<li><b>Bingkai baru dimuat saat panel dibuka</b>, bukan saat halaman dibuka. Panel menyebut bahwa server SPBE akan melihat alamat IP Anda dan bahwa jawaban tidak lewat JDIH. Kebijakan Privasi dan Kebijakan Cookie mendapat butir "Survei layanan" (hanya tampil bila survei aktif); naskahnya perlu ditinjau instansi.</li>
+<li><b>Hanya web, tidak di aplikasi Android.</b> Server SPBE menyajikan survei hanya bila permintaan berasal dari <code>https://jdih.dprd.singkawangkota.go.id</code> (diuji); aplikasi berasal dari <code>https://localhost</code> dan ditolak. Di pengembangan lokal bingkai juga akan menampilkan "Anda Tidak Diizinkan"; isi aslinya baru terlihat di hostname produksi.</li>
+</ul>
+<div class="shots">
+<a href="png/beranda-1280-fab.png"><img src="png/beranda-1280-fab.png" alt="Beranda di desktop dengan tiga tombol bertumpuk: Survei, Asisten AI, WhatsApp, label terlihat" loading="lazy"><span>Tiga tombol · 1280</span></a>
+<a href="png/beranda-1280-survei-siap.png"><img src="png/beranda-1280-survei-siap.png" alt="Panel Survei layanan JDIH terbuka di desktop dengan bingkai survei dan keterangan pihak ketiga" loading="lazy"><span>Panel · siap</span></a>
+<a href="png/beranda-1280-survei-memuat.png"><img src="png/beranda-1280-survei-memuat.png" alt="Panel Survei saat bingkai dimuat" loading="lazy"><span>Panel · memuat</span></a>
+<a href="png/beranda-1280-survei-galat.png"><img src="png/beranda-1280-survei-galat.png" alt="Panel Survei dengan pesan survei tidak dapat dimuat dan tombol Coba lagi" loading="lazy"><span>Panel · gagal</span></a>
+<a href="png/beranda-1280-survei-gelap.png"><img src="png/beranda-1280-survei-gelap.png" alt="Panel Survei di desktop mode gelap" loading="lazy"><span>Panel · gelap</span></a>
+<a href="png/beranda-768-survei-siap.png"><img src="png/beranda-768-survei-siap.png" alt="Panel Survei di tablet dengan rail kiri tidak tertimpa" loading="lazy"><span>Panel · tablet 768</span></a>
+<a href="png/beranda-360-fab-menu.png"><img src="png/beranda-360-fab-menu.png" alt="Ponsel dengan menu tiga pilihan: Isi survei layanan, Tanya Asisten JDIH, Chat WhatsApp" loading="lazy"><span>Ponsel · menu tiga baris</span></a>
+<a href="png/beranda-360-survei-siap.png"><img src="png/beranda-360-survei-siap.png" alt="Panel Survei layar penuh di ponsel" loading="lazy"><span>Ponsel · panel</span></a>
+<a href="png/beranda-360-survei-galat.png"><img src="png/beranda-360-survei-galat.png" alt="Panel Survei di ponsel dengan galat dan tombol Coba lagi" loading="lazy"><span>Ponsel · gagal</span></a>
+<a href="png/beranda-1280-tanpa-asisten.png"><img src="png/beranda-1280-tanpa-asisten.png" alt="Desktop tanpa Asisten: tombol Survei dan WhatsApp" loading="lazy"><span>Tanpa Asisten · 1280</span></a>
+<a href="png/beranda-1280-survei-saja.png"><img src="png/beranda-1280-survei-saja.png" alt="Desktop dengan hanya tombol Survei, keadaan awal produksi" loading="lazy"><span>Hanya Survei · 1280</span></a>
+<a href="png/beranda-360-survei-saja.png"><img src="png/beranda-360-survei-saja.png" alt="Ponsel dengan hanya tombol Survei di atas tab bawah" loading="lazy"><span>Hanya Survei · 360</span></a>
+<a href="png/beranda-1280-fab-footer.png"><img src="png/beranda-1280-fab-footer.png" alt="Halaman digulir ke footer: tiga tombol berada di ruang kosong di bawah bilah hukum" loading="lazy"><span>Digulir ke footer</span></a>
+</div>
+<div class="go"><a class="btn btn-tonal" href="beranda.html?survei=siap">Coba panel Survei</a><a class="btn btn-outline" href="beranda.html?survei=galat">Keadaan gagal</a><a class="btn btn-outline" href="beranda.html?fabmenu=open">Menu tiga baris (lebar &lt; 1024 px)</a><a class="btn btn-outline" href="beranda-tanpa-asisten.html">Tanpa Asisten</a><a class="btn btn-outline" href="beranda-survei-saja.html?survei=siap">Hanya Survei</a></div>
+</section>
+
 <section class="card tile" aria-labelledby="t7">
-<h2 id="t7">10. Keadaan dan izin notifikasi</h2>
+<h2 id="t7">11. Keadaan dan izin notifikasi</h2>
 <ul><li>Hasil kosong, gagal memuat, tanpa koneksi, memuat, 404, penjelasan izin notifikasi Android, dan contoh notifikasi sistem.</li></ul>
 <div class="shots">
 <a href="png/keadaan-1280.png"><img src="png/keadaan-1280.png" alt="Kumpulan keadaan dan izin notifikasi" loading="lazy"><span>Semua keadaan</span></a>
@@ -224,6 +252,7 @@
 <li><b>Widget aksesibilitas.</b> Disetujui atau perlu revisi? Dua hal untuk dipertimbangkan: (a) tanpa aturan tertulis, targetnya WCAG 2.2 (minimum Level A, saran AA) tanpa klaim kepatuhan terhadap aturan tertentu; daftar fitur diambil dari WCAG dan permintaan pemeriksa, tanpa pembaca teks; (b) di bawah 1024 px tidak ada tombol melayang, sehingga pemeriksa yang membuka situs di ponsel akan menemukannya di Profil › Tampilan, bukan sebagai tombol mengambang.</li>
 <li><b>Pratinjau dokumen.</b> Disetujui atau perlu revisi? Mockup: desktop (1024 px ke atas) otomatis saat seksi terlihat; ponsel dan tablet kartu dengan ketukan (tablet mengikuti ponsel: asumsi saya, mudah diubah bila tablet ingin inline). Ambang ukuran berkas 25 MB adalah nilai awal.</li>
 <li><b>WhatsApp dan Asisten AI.</b> Nomor WhatsApp (diisi lewat <code>.env</code>) dan backend chatbot belum ada. Selama backend kosong, tombol Asisten tidak tampil (keadaan "tanpa Asisten"). Satu tombol di bawah 1024 px dan tombol di desktop tetap menutupi sisi kanan konten pada posisi gulir tertentu (di ponsel menyingkir saat menggulir ke bawah); angka ukurnya ada di README. Pertanyaan ke asisten dicatat oleh agent-jdih, jadi masa simpan dan lokasi pemrosesan perlu dari instansi.</li>
+<li><b>Survei layanan (bagian 10).</b> Disetujui atau perlu revisi? Hal yang perlu keputusan Anda: (a) <b>hanya web</b>, tidak di Android, karena SPBE menolak permintaan dari <code>https://localhost</code>; (b) bingkai <b>baru dimuat saat panel dibuka</b> dan panel memberi tahu bahwa server SPBE melihat alamat IP (tanpa langkah persetujuan tambahan); (c) tombol berupa garis biru agar berbeda dari Asisten dan WhatsApp; (d) mengizinkan <code>frame-src https://surveidigital.spbe.go.id</code> pada CSP berarti satu pihak ketiga baru; (e) isi naskah Kebijakan Privasi dan Cookie tentang survei perlu ditinjau instansi.</li>
 <li><b>Foto resmi untuk hero, serta alamat dan kontak footer.</b> Hero kini berlatar slider foto, tetapi ketiga fotonya hanya contoh dari Media Center (700 px). Produksi butuh foto gedung atau ruang paripurna berhak pakai, minimal 1920x1080. Agar tetap ringan di jaringan lambat, foto pertama dimuat langsung, dua lainnya menyusul, dan tiap foto diekspor sekitar 150 KB.</li>
 </ol>
 </section>

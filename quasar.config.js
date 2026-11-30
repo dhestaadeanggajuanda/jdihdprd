@@ -3,7 +3,11 @@
 
 import { defineConfig } from '#q-app'
 import { readFileSync } from 'node:fs'
-import { API_ORIGIN, MEDIACENTER_ORIGIN } from './src/config/hosts.js'
+import {
+  API_ORIGIN,
+  MEDIACENTER_ORIGIN,
+  SURVEI_ORIGIN
+} from './src/config/hosts.js'
 import { mockApiPlugin } from './dev/mock-api/plugin.js'
 import { PDFJS_DIR, pdfjsAssetsPlugin } from './dev/pdfjs-assets-plugin.js'
 
@@ -20,7 +24,8 @@ const devApi = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(
 
 export default defineConfig(ctx => {
   // Content-Security-Policy lewat <meta> (header penuh ada di deploy/security-headers.conf).
-  // Hanya dua origin yang boleh dihubungi: API JDIH dan Media Center.
+  // Hanya dua origin yang boleh dihubungi: API JDIH dan Media Center. Satu origin
+  // boleh dibingkai (frame-src): Survei Digital SPBE, hanya saat panel Survei dibuka.
   const connect = ["'self'", API_ORIGIN, MEDIACENTER_ORIGIN]
   if (ctx.dev) connect.push('ws://localhost:*', 'http://localhost:*')
   const csp = [
@@ -30,6 +35,7 @@ export default defineConfig(ctx => {
     `img-src 'self' data: ${API_ORIGIN} ${MEDIACENTER_ORIGIN}`,
     "font-src 'self'",
     `connect-src ${connect.join(' ')}`,
+    `frame-src ${SURVEI_ORIGIN}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

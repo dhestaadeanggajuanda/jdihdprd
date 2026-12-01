@@ -124,7 +124,7 @@ try {
     ['dokumen', '/dokumen', undefined],
     ['detail', '/dokumen/2', undefined],
     ['statistik', '/statistik', undefined],
-    ['profil-struktur', '/profil/jdih-instansi', undefined],
+    ['profil-struktur', '/profil/struktur-organisasi', undefined],
     ['profil-html', '/profil/dasar-hukum', undefined],
     ['puu', '/pembentukan-puu/naskah-akademik', undefined]
   ]) {

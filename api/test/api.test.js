@@ -618,15 +618,16 @@ describe('referensi, PUU, statistik, halaman', { skip }, () => {
         'dasar-hukum',
         'visi',
         'misi',
-        'jdih-instansi',
+        'struktur-organisasi',
         'sk-tim-pengelola',
         'sop'
       ]
     )
-    assert.equal(
-      l.find(x => x.slug === 'jdih-instansi').grup,
-      'Struktur Organisasi'
-    )
+    // Satu menu, tanpa subgrup: isian Biro/Bagian Hukum tidak lagi menjadi halaman.
+    const struktur = l.find(x => x.slug === 'struktur-organisasi')
+    assert.equal(struktur.judul, 'Struktur Organisasi')
+    assert.equal(struktur.grup, null)
+    assert.equal(struktur.tingkat, 0)
     const p = (await get('/halaman/dasar-hukum')).json.data
     assert.equal(p.judul, 'Dasar Hukum')
     assert.match(p.isi_html, /<ol>/)
@@ -636,20 +637,23 @@ describe('referensi, PUU, statistik, halaman', { skip }, () => {
       'HTML dari DB dibersihkan di sisi server'
     )
     assert.equal(p.berkas, null)
-    assert.equal(
-      (await get('/halaman/bagian-hukum')).status,
-      404,
-      'berkas kosong'
-    )
+    for (const lama of ['bagian-hukum', 'jdih-instansi']) {
+      assert.equal(
+        (await get(`/halaman/${lama}`)).status,
+        404,
+        `slug lama ${lama} tidak lagi ada`
+      )
+      assert.equal((await get(`/halaman/${lama}/berkas`)).status, 404)
+    }
     assert.equal((await get('/halaman/tidak-ada')).status, 404)
     assert.equal((await get('/halaman/A_B')).status, 400)
   })
 
   test('halaman berbasis berkas: metadata dan gambar disajikan dengan header aman', async () => {
-    const p = (await get('/halaman/jdih-instansi')).json.data
+    const p = (await get('/halaman/struktur-organisasi')).json.data
     assert.deepEqual(p.berkas, { tipe: 'gambar', nama: 'struktur.png' })
     assert.equal(p.isi_html, '')
-    const img = await get('/halaman/jdih-instansi/berkas')
+    const img = await get('/halaman/struktur-organisasi/berkas')
     assert.equal(img.status, 200)
     assert.equal(img.headers['content-type'], 'image/png')
     assert.equal(img.headers['content-disposition'], 'inline')

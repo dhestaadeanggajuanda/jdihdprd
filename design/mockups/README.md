@@ -239,6 +239,15 @@ Baru: `beranda-{1280,768,360}-survei-*`, `beranda-{1280,768,360}-survei-saja*`, 
 - Keputusan pengguna: hanya web; dimuat saat dibuka tanpa langkah persetujuan tambahan; tombol garis biru; satu pihak ketiga baru di CSP; tinjauan instansi atas naskah kebijakan (lihat "Yang perlu Anda putuskan" di `index.html`).
 - Belum diketahui sampai uji di produksi: apakah survei berfungsi di dalam iframe lintas situs (cookie pihak ketiga yang diblokir peramban bisa mengganggu bila skrip SPBE memerlukannya), dan batas satu pengisian per pengunjung.
 
+## Perubahan 2026-12-01: Struktur Organisasi satu menu
+
+Permintaan pengguna: pada menu Profil, hapus submenu "JDIH Instansi" dan "Biro/Bagian Hukum", ganti satu menu "Struktur Organisasi" yang isinya gambar yang diunggah di backend. Sumber gambar dipilih pengguna: isian backend `strukturjdih` (gambar `strukturjdihsekretariatdprdkotasingkawang.jpg`); isian `strukturbaghukum` tidak dipakai lagi.
+
+- Menu samping desktop: grup "Struktur Organisasi" dengan dua sub-butir diganti satu butir sejajar dengan halaman lain (`profil-struktur.html`); hub ponsel sudah satu baris. Daftar halaman Profil dari API menjadi tujuh.
+- Halaman: judul, bagan (gambar dari backend; di mockup hanya ilustrasi), tautan "Buka gambar ukuran penuh" (tab baru; bagan berisi tulisan kecil), dan keadaan gagal ("Gambar belum dapat ditampilkan" dengan Coba lagi) sebagai ganti ikon gambar rusak.
+- Alamat lama `/profil/jdih-instansi` dan `/profil/bagian-hukum` dialihkan ke `/profil/struktur-organisasi`.
+- Tangkapan: `profil-struktur-*` baru; `profil-*`, `privasi-*`, dan `cookie-*` diambil ulang karena menu samping berubah.
+
 ## Persetujuan
 
 - 2026-11-20: pengguna menulis "mockup disetujui" setelah revisi hero (slider foto seperti jdihsetwan.cianjurkab.go.id). Tidak ada catatan revisi lain.

@@ -345,6 +345,162 @@ try {
     await page.close()
   })
 
+  await section(
+    'profil: Struktur Organisasi (satu menu, isinya gambar dari backend)',
+    async () => {
+      const page = await openPage(DESKTOP)
+      await go(page, '/profil/dasar-hukum')
+      const tautan = await page.$$eval('.sidenav a', a =>
+        a.map(x => x.textContent.trim())
+      )
+      check(
+        tautan.filter(t => t === 'Struktur Organisasi').length === 1 &&
+          !tautan.some(t => /JDIH Instansi|Biro\/Bagian Hukum/.test(t)),
+        'struktur: menu samping punya satu "Struktur Organisasi", tanpa JDIH Instansi dan Biro/Bagian Hukum',
+        tautan.join('|')
+      )
+      const grup = await page.$$eval('.sidenav .grp', g =>
+        g.map(x => x.textContent.trim())
+      )
+      check(
+        !grup.includes('Struktur Organisasi'),
+        'struktur: tidak ada lagi subgrup "Struktur Organisasi"',
+        grup.join('|')
+      )
+      check(
+        !(await page.$eval(
+          '.sidenav a[href="/profil/struktur-organisasi"]',
+          a => a.classList.contains('sub')
+        )),
+        'struktur: butirnya sejajar dengan halaman lain (bukan sub-menu)'
+      )
+      check(
+        (await page.$('.footer a[href="/profil/struktur-organisasi"]')) !==
+          null,
+        'struktur: footer menautkan /profil/struktur-organisasi'
+      )
+
+      await page.click('.sidenav a[href="/profil/struktur-organisasi"]')
+      await page.waitForFunction(
+        () => location.pathname === '/profil/struktur-organisasi',
+        { timeout: 5000 }
+      )
+      await page.waitForSelector('.page-figure img', { timeout: 8000 })
+      await page.waitForFunction(
+        () => {
+          const i = document.querySelector('.page-figure img')
+          return i && i.complete && i.naturalWidth > 0
+        },
+        { timeout: 8000 }
+      )
+      check(
+        (await text(page, '.prose h1')) === 'Struktur Organisasi',
+        'struktur: halaman berjudul "Struktur Organisasi"'
+      )
+      const gambar = await page.$eval('.page-figure img', i => ({
+        src: i.getAttribute('src'),
+        alt: i.alt
+      }))
+      check(
+        gambar.src.endsWith('/halaman/struktur-organisasi/berkas') &&
+          /Struktur Organisasi/.test(gambar.alt),
+        'struktur: gambar dimuat dari /halaman/struktur-organisasi/berkas dengan teks alternatif',
+        JSON.stringify(gambar)
+      )
+      const penuh = await page.$eval('.page-figure-cap a', a => ({
+        href: a.getAttribute('href'),
+        t: a.target,
+        rel: a.rel,
+        nama: a.textContent.replace(/\s+/g, ' ').trim()
+      }))
+      check(
+        penuh.href === gambar.src &&
+          penuh.t === '_blank' &&
+          /noopener/.test(penuh.rel) &&
+          /noreferrer/.test(penuh.rel) &&
+          /Buka gambar ukuran penuh/.test(penuh.nama) &&
+          /tab baru/.test(penuh.nama),
+        'struktur: tautan "Buka gambar ukuran penuh" ke gambar yang sama, tab baru, rel aman',
+        JSON.stringify(penuh)
+      )
+      await axe(page, 'struktur/desktop')
+      await sehat(page, 'struktur/desktop')
+
+      // Alamat lama dari subgrup (2.0.1) tetap bekerja.
+      for (const lama of [
+        '/profil/jdih-instansi',
+        '/profil/bagian-hukum',
+        '/tentang/jdih-instansi?a=1'
+      ]) {
+        await go(page, lama)
+        const u = new URL(page.url())
+        check(
+          u.pathname === '/profil/struktur-organisasi',
+          `struktur: ${lama} dialihkan ke /profil/struktur-organisasi`,
+          page.url()
+        )
+      }
+      await page.close()
+
+      // Hub /info (ponsel): satu butir, tanpa awalan grup.
+      const hp = await openPage(PHONE)
+      await go(hp, '/info')
+      const hub = await hp.$$eval('.srow p, .srow', els =>
+        els.map(e => e.textContent.replace(/\s+/g, ' ').trim())
+      )
+      check(
+        hub.some(t => t === 'Struktur Organisasi') &&
+          !hub.some(t =>
+            /Struktur Organisasi:|JDIH Instansi|Biro\/Bagian Hukum/.test(t)
+          ),
+        'struktur/ponsel: hub /info memuat satu "Struktur Organisasi" tanpa awalan grup',
+        hub.slice(0, 12).join('|')
+      )
+      await hp.close()
+
+      // Gambar gagal dimuat: keadaan jelas dengan Coba lagi, bukan ikon gambar rusak.
+      const gagal = await openPage(DESKTOP)
+      let blokir = true
+      await gagal.setRequestInterception(true)
+      gagal.on('request', req => {
+        if (blokir && req.url().includes('/halaman/struktur-organisasi/berkas'))
+          return req.respond({
+            status: 503,
+            contentType: 'text/plain',
+            body: 'x'
+          })
+        return req.continue()
+      })
+      await go(gagal, '/profil/struktur-organisasi')
+      await gagal.waitForSelector('.page-figure-gagal', { timeout: 8000 })
+      check(
+        (await gagal.$('.page-figure img')) === null &&
+          /belum dapat ditampilkan/.test(
+            (await text(gagal, '.page-figure-gagal')) ?? ''
+          ),
+        'struktur/gagal: gambar yang gagal dimuat diganti keadaan "belum dapat ditampilkan"'
+      )
+      check(
+        (await gagal.$eval('.page-figure-gagal', e =>
+          e.getAttribute('role')
+        )) === 'status',
+        'struktur/gagal: keadaan diumumkan (role=status)'
+      )
+      await axe(gagal, 'struktur/gagal')
+      blokir = false
+      await gagal.click('.page-figure-gagal button')
+      await gagal.waitForFunction(
+        () => {
+          const i = document.querySelector('.page-figure img')
+          return i && i.complete && i.naturalWidth > 0
+        },
+        { timeout: 8000 }
+      )
+      pass('struktur/gagal: "Coba lagi" memuat gambar setelah jaringan pulih')
+      await gagal.close()
+    }
+  )
+
   await section('profil: ponsel', async () => {
     const page = await openPage(PHONE)
     await go(page, '/info')

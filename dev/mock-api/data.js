@@ -499,19 +499,14 @@ export const HALAMAN = [
     tingkat: 0,
     isi: '<ol><li>Contoh misi pertama.</li><li>Contoh misi kedua.</li></ol>'
   },
+  // Satu menu Struktur Organisasi berupa gambar (seperti API nyata: berkas dari isian backend).
   {
-    slug: 'jdih-instansi',
-    judul: 'JDIH Instansi',
-    grup: 'Struktur Organisasi',
-    tingkat: 1,
-    isi: '<p>Contoh struktur JDIH instansi.</p>'
-  },
-  {
-    slug: 'bagian-hukum',
-    judul: 'Biro/Bagian Hukum',
-    grup: 'Struktur Organisasi',
-    tingkat: 1,
-    isi: '<p>Contoh susunan bagian hukum.</p>'
+    slug: 'struktur-organisasi',
+    judul: 'Struktur Organisasi',
+    grup: null,
+    tingkat: 0,
+    isi: '',
+    berkas: { tipe: 'gambar', nama: 'struktur-organisasi-contoh.svg' }
   },
   {
     slug: 'sk-tim-pengelola',

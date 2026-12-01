@@ -34,8 +34,10 @@ function middleware() {
       if (r.binary) {
         res.writeHead(200, {
           ...base,
-          'Content-Type': 'application/pdf',
-          'Content-Disposition': `attachment; filename="${r.binary.name}"`,
+          'Content-Type': r.binary.type ?? 'application/pdf',
+          'Content-Disposition': r.binary.inline
+            ? 'inline'
+            : `attachment; filename="${r.binary.name}"`,
           'Content-Length': r.binary.bytes.length
         })
         res.end(req.method === 'HEAD' ? undefined : r.binary.bytes)

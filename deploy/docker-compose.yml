@@ -52,7 +52,9 @@ services:
       # Kosong = tidak ada pengalihan ke host lain: lampiran berupa URL penuh tetap dibaca dari
       # volume memakai nama berkasnya. Isi daftar host hanya bila ada lampiran yang memang di luar.
       FILE_REDIRECT_HOSTS: ${FILE_REDIRECT_HOSTS:-}
-      PAGE_FILES_DIR: ${PAGE_FILES_DIR:-}
+      # Gambar halaman Struktur Organisasi (dan SOP) diunggah lewat backend lama ke folder yang sama dengan
+      # berkas dokumen (terbukti: GET /common/dokumen/<nama berkas> menjawab 200), yaitu akar volume ini.
+      PAGE_FILES_DIR: ${PAGE_FILES_DIR:-/data/dokumen}
 
     volumes:
       - dokumen:/data/dokumen:ro

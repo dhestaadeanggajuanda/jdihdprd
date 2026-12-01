@@ -27,13 +27,38 @@
         <h1>{{ halaman.judul }}</h1>
         <SafeHtml v-if="halaman.isiHtml" :html="halaman.isiHtml" />
         <figure v-if="halaman.berkas?.tipe === 'gambar'" class="page-figure">
-          <img
-            :src="halamanBerkasUrl(halaman.slug)"
-            :alt="`Bagan: ${halaman.judul}`"
-            loading="lazy"
-            decoding="async"
-            referrerpolicy="no-referrer"
-          />
+          <template v-if="!gambarGagal">
+            <img
+              :src="halamanBerkasUrl(halaman.slug)"
+              :alt="`Bagan: ${halaman.judul}`"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
+              @error="gambarGagal = true"
+            />
+            <!-- Bagan struktur berisi tulisan kecil: tautan ke gambar utuh (di tab baru) agar bisa diperbesar. -->
+            <figcaption class="page-figure-cap">
+              <a
+                :href="halamanBerkasUrl(halaman.slug)"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <AppIcon name="maximize" size="sm" />Buka gambar ukuran
+                penuh<span class="sr"> (di tab baru)</span>
+              </a>
+            </figcaption>
+          </template>
+          <div v-else class="page-figure-gagal" role="status">
+            <AppIcon name="alert" />
+            <p>Gambar belum dapat ditampilkan. Coba lagi nanti.</p>
+            <button
+              type="button"
+              class="btn btn-tonal btn-sm"
+              @click="gambarGagal = false"
+            >
+              <AppIcon name="refresh" size="sm" />Coba lagi
+            </button>
+          </div>
         </figure>
         <p v-else-if="halaman.berkas?.tipe === 'pdf'">
           <a
@@ -51,7 +76,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useMeta } from 'quasar'
 import AppIcon from '@/components/AppIcon.vue'
@@ -88,6 +113,12 @@ const {
   enabled: () => route.name === 'profil' && aktif.value !== '',
   cacheKey: () => `halaman:${aktif.value}`,
   ttlMs: 10 * 60 * 1000
+})
+
+// Gambar halaman (mis. bagan Struktur Organisasi) bisa gagal dimuat: tampilkan keadaan, bukan ikon rusak.
+const gambarGagal = ref(false)
+watch(aktif, () => {
+  gambarGagal.value = false
 })
 
 const galat = computed(() => listError.value ?? error.value)

@@ -94,6 +94,15 @@ const routes = [
           hash: to.hash
         })
       },
+      // Slug lama dari subgrup Struktur Organisasi (2.0.1): kini satu halaman. Alamat lama tetap bekerja.
+      ...['jdih-instansi', 'bagian-hukum'].map(lama => ({
+        path: `profil/${lama}`,
+        redirect: to => ({
+          path: '/profil/struktur-organisasi',
+          query: to.query,
+          hash: to.hash
+        })
+      })),
       // Hub Profil untuk layar sempit: halaman instansi, kebijakan, notifikasi,
       // tampilan, dan tautan terkait. Alamat /info dipertahankan.
       {

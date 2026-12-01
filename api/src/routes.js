@@ -51,19 +51,13 @@ const HALAMAN = [
   },
   { slug: 'visi', judul: 'Visi', key: 'visi', jenis: 'html' },
   { slug: 'misi', judul: 'Misi', key: 'misi', jenis: 'html' },
+  // Satu menu Struktur Organisasi: gambar yang diunggah di backend lama pada isian
+  // `strukturjdih`. Isian `strukturbaghukum` (Biro/Bagian Hukum) sengaja tidak dipakai lagi.
   {
-    slug: 'jdih-instansi',
-    judul: 'JDIH Instansi',
+    slug: 'struktur-organisasi',
+    judul: 'Struktur Organisasi',
     key: 'strukturjdih',
-    jenis: 'berkas',
-    grup: 'Struktur Organisasi'
-  },
-  {
-    slug: 'bagian-hukum',
-    judul: 'Biro/Bagian Hukum',
-    key: 'strukturbaghukum',
-    jenis: 'berkas',
-    grup: 'Struktur Organisasi'
+    jenis: 'berkas'
   },
   {
     slug: 'sk-tim-pengelola',

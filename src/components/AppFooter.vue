@@ -92,7 +92,7 @@ const PROFIL_LINKS = [
   { slug: 'sekilas-sejarah', label: 'Sekilas Sejarah' },
   { slug: 'dasar-hukum', label: 'Dasar Hukum' },
   { slug: 'visi', label: 'Visi dan Misi' },
-  { slug: 'jdih-instansi', label: 'Struktur Organisasi' }
+  { slug: 'struktur-organisasi', label: 'Struktur Organisasi' }
 ]
 
 const native = Platform.is.capacitor

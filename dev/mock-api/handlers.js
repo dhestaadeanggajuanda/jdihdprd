@@ -27,6 +27,9 @@ const NAMA_KOLEKSI_STAT = {
   putusan: 'Putusan'
 }
 
+// Bagan organisasi contoh untuk mock (gambar nyata datang dari backend).
+const BAGAN_CONTOH = `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420" viewBox="0 0 900 420" role="img"><rect width="900" height="420" fill="#fff"/><g font-family="sans-serif" font-size="22" text-anchor="middle" fill="#121a36"><rect x="300" y="20" width="300" height="70" rx="10" fill="#e4e9f7" stroke="#1f2b55"/><text x="450" y="62">Pimpinan DPRD (contoh)</text><path d="M450 90v50M150 140h600M150 140v50M450 140v50M750 140v50" stroke="#1f2b55" fill="none"/><rect x="40" y="190" width="220" height="70" rx="10" fill="#fff" stroke="#1f2b55"/><text x="150" y="232">Sekretariat</text><rect x="340" y="190" width="220" height="70" rx="10" fill="#fff" stroke="#1f2b55"/><text x="450" y="232">Tim JDIH</text><rect x="640" y="190" width="220" height="70" rx="10" fill="#fff" stroke="#1f2b55"/><text x="750" y="232">Bagian Hukum</text><text x="450" y="360" font-size="18" fill="#555">Bagan contoh untuk pengembangan antarmuka</text></g></svg>`
+
 const slugify = s =>
   s
     .toLowerCase()
@@ -275,7 +278,7 @@ export function pdfBytes(judul, baris = []) {
 }
 
 /**
- * @returns {{status:number, body?:any, problem?:any, binary?:{bytes:Buffer,name:string}}}
+ * @returns {{status:number, body?:any, problem?:any, binary?:{bytes:Buffer,name:string,type?:string,inline?:boolean}}}
  */
 export function handle(method, pathname, params, mode = 'normal') {
   if (method !== 'GET' && method !== 'HEAD')
@@ -451,6 +454,20 @@ export function handle(method, pathname, params, mode = 'normal') {
       })),
       meta: SAMPLE
     })
+  // Gambar halaman (Struktur Organisasi): bagan contoh berupa SVG (dimuat lewat <img>, bukan disisipkan).
+  if (a === 'halaman' && b && parts.length === 3 && parts[2] === 'berkas') {
+    const h = HALAMAN.find(x => x.slug === b)
+    if (!h?.berkas) return problem(404, 'Berkas tidak ditemukan')
+    return {
+      status: 200,
+      binary: {
+        bytes: Buffer.from(BAGAN_CONTOH, 'utf8'),
+        name: h.berkas.nama,
+        type: 'image/svg+xml',
+        inline: true
+      }
+    }
+  }
   if (a === 'halaman' && b && parts.length === 2) {
     const h = [...HALAMAN, HALAMAN_UJI].find(x => x.slug === b)
     return h
@@ -459,7 +476,8 @@ export function handle(method, pathname, params, mode = 'normal') {
             slug: h.slug,
             judul: h.judul,
             isi_html: h.isi,
-            diperbarui: '2026-11-01'
+            diperbarui: '2026-11-01',
+            berkas: h.berkas ?? null
           },
           meta: SAMPLE
         })

@@ -23,6 +23,22 @@ describe('rute Profil dan kebijakan', () => {
     })
   })
 
+  it('slug lama subgrup Struktur Organisasi dialihkan ke satu halaman (kueri dan hash terbawa)', () => {
+    for (const lama of ['jdih-instansi', 'bagian-hukum']) {
+      const r = anak.find(x => x.path === `profil/${lama}`)
+      expect(r, lama).toBeDefined()
+      expect(r.redirect({ params: {}, query: { a: '1' }, hash: '#x' })).toEqual(
+        {
+          path: '/profil/struktur-organisasi',
+          query: { a: '1' },
+          hash: '#x'
+        }
+      )
+    }
+    // Slug baru tidak dialihkan lagi (ditangani rute profil umum).
+    expect(anak.some(x => x.path === 'profil/struktur-organisasi')).toBe(false)
+  })
+
   it('slug dibatasi huruf kecil, angka, dan tanda hubung', () => {
     const profil = rute('profil')
     expect(profil.path).toBe('profil/:slug([a-z0-9-]{1,120})?')

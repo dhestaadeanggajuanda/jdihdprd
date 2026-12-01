@@ -901,3 +901,10 @@ html[data-a11y-motion=off] *,html[data-a11y-motion=off] *::before,html[data-a11y
 .pv-msg.bad>.i{color:var(--bad)}
 .pv-msg p+p{margin-top:2px;color:var(--ink-2)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Halaman Profil berbasis gambar (Struktur Organisasi): gambar dari backend, tautan ukuran penuh, keadaan gagal */
+.page-figure{margin:8px 0 0}
+.page-figure img,.page-figure .mock-bagan{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.page-figure-cap a{display:inline-flex;align-items:center;gap:6px;min-height:48px;font-size:15px}
+.page-figure-gagal{display:grid;justify-items:center;gap:10px;padding:32px 16px;border:1px dashed var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--ink-2);text-align:center}
+.page-figure-gagal p{margin:0}
+.page-figure-gagal .btn-sm{height:48px;padding:0 14px;font-size:14px}

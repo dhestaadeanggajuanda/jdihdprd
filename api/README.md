@@ -3,7 +3,7 @@
 API **baca-saja** untuk aplikasi Quasar (web dan Android). Node.js + Fastify 5 + `mysql2`.
 Membaca database JDIH yang sudah ada (skema Yii2/JDIHN); tidak menulis apa pun.
 
-- Kontrak: [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml) (basis `/api/v1`, 11 jalur, semuanya `GET`).
+- Kontrak: [`../docs/api/openapi.yaml`](../docs/api/openapi.yaml) (basis `/api/v1`, 17 jalur, semuanya `GET`).
 - Aplikasi lama (Yii2) tidak disentuh; API ini hanya tambahan di sampingnya.
 
 ## Persyaratan
@@ -44,6 +44,7 @@ cocok untuk pemeriksaan kesehatan dari host itu sendiri.
 | `FILES_ACCEL_PREFIX`  | `/internal-dokumen/`              | Lokasi internal nginx untuk mode `accel`.                                                                                                                                                                                                                                                         |
 | `FILE_REDIRECT_HOSTS` | `bphn.jdihn.go.id,jdihn.go.id`    | Host eksternal yang boleh dialihkan bila lampiran berupa URL penuh. Host lain ditolak (404).                                                                                                                                                                                                      |
 | `PAGE_FILES_DIR`      | (kosong; Docker: `/data/dokumen`) | Folder gambar halaman Profil (Struktur Organisasi, SOP). Backend lama menyimpannya di folder yang sama dengan berkas dokumen.                                                                                                                                                                     |
+| `SKM_JENIS`           | `indeks-kepuasan-masyarakat`      | Kode jenis artikel hukum yang dibaca sebagai laporan Survei Kepuasan Masyarakat (kode = nama jenis huruf kecil, spasi jadi `-`; beberapa kode dipisah koma). Kode di luar `a-z0-9-` ditolak saat start.                                                                                           |
 | `API_SAMPLE`          | `0`                               | `1` menandai respons sebagai data contoh. Hanya untuk lingkungan uji.                                                                                                                                                                                                                             |
 
 Contoh `systemd` (jalankan sebagai pengguna tanpa hak istimewa, mis. `jdih-api`):
@@ -62,10 +63,13 @@ ReadOnlyPaths=/path/ke/common/dokumen
 
 ## Akun database baca-saja
 
-[`db/grants.sql`](db/grants.sql) adalah templat: `SELECT` pada 12 tabel yang dibaca API saja
+[`db/grants.sql`](db/grants.sql) adalah templat: `SELECT` pada 13 tabel yang dibaca API saja
 (`document`, `data_lampiran`, `data_status`, `data_subyek`, `data_pengarang`, `pengarang`,
 `tipe_pengarang`, `jenis_pengarang`, `document_type`, `frontend_config`, `hit_counter`,
-`download_counter`). Tidak ada akses ke tabel akun, anggota, atau log. Ganti `{{DB}}`, `{{USER}}`,
+`download_counter`, `berita`). Akun produksi yang dibuat sebelum rute Berita ditambahkan belum punya `SELECT` pada
+`berita`: jalankan ulang `render-grants.sh` (aman diulang) atau `GRANT SELECT ON <db>.berita TO ...`.
+Tanpa itu `/berita` menjawab 500 (generik); SKM dan rute lain tidak terpengaruh, dan klien tetap
+menampilkan berita Media Center. Tidak ada akses ke tabel akun, anggota, atau log. Ganti `{{DB}}`, `{{USER}}`,
 `{{HOST}}`, `{{PASSWORD}}` dan jalankan oleh pengelola database; jangan menyimpan sandi di repo.
 Di produksi gunakan [`../deploy/render-grants.sh`](../deploy/render-grants.sh) (lihat bagian Docker);
 `scripts/load-db.mjs` hanya untuk database uji dan **tidak boleh** dipakai di produksi.
@@ -102,7 +106,7 @@ DB_NAME=nama_database DB_RO_USER=jdih_ro DB_RO_HOST='172.19.%' \
 dan sandi di bawah 16 karakter atau berkarakter khusus. `docker exec -i ... mysql -uroot -p` tidak bisa
 meminta sandi karena stdin dipakai pipa; bila sandi root tidak ingin ditaruh di variabel lingkungan, jalankan
 `docker exec -it mysql_server mysql -uroot -p` secara interaktif lalu tempelkan keluaran `render-grants.sh`.
-Periksa hasilnya: `SHOW GRANTS FOR 'jdih_ro'@'172.19.%';` (12 baris `SELECT`, tanpa hak lain).
+Periksa hasilnya: `SHOW GRANTS FOR 'jdih_ro'@'172.19.%';` (13 baris `SELECT`, tanpa hak lain).
 
 **Periksa `my.cnf` kustom** (tidak bisa saya lihat; hanya MySQL 8.4 bawaan yang diuji):
 
@@ -219,7 +223,7 @@ TEST_DB_URL='mysql://jdih_ro:sandi-uji@127.0.0.1:3307/jdih_test' npm test
 ```
 
 Tanpa `TEST_DB_URL`, tes yang butuh database dilewati (bukan gagal); tes pembersih HTML tetap jalan.
-Hasil terakhir (dengan `TEST_DB_URL`): 60 tes, 59 lulus, 0 gagal, 1 dilewati (satu tes bersyarat yang memang hanya jalan tanpa `TEST_DB_URL`).
+Hasil terakhir (dengan `TEST_DB_URL`, MySQL 8.4 mode ketat, 2026-12-08): 87 tes, 85 lulus, 0 gagal, 2 dilewati (satu tes bersyarat yang memang hanya jalan tanpa `TEST_DB_URL`, dan tes `openLocal ... EACCES` di bawah).
 Satu tes (`openLocal ... EACCES`) hanya berarti bagi pengguna non-root di POSIX dan dilewati di Windows atau sebagai root.
 Dari akar proyek, `npm run test:api` menjalankannya. Pengujian terhadap MySQL di Docker: lihat bagian Docker di atas.
 
@@ -241,6 +245,17 @@ Uji peramban terhadap API nyata: [`../tests/e2e/real-api.mjs`](../tests/e2e/real
 - **Halaman Tentang** dari `frontend_config` (8 kunci). Halaman HTML dibersihkan di server
   (`sanitize-html`) dan lagi di klien (DOMPurify). Halaman berbasis berkas (struktur organisasi, SOP)
   dilayani `/halaman/{slug}/berkas` dari `PAGE_FILES_DIR`.
+- **SKM** (`/skm`, `/skm/{tahun}`, `/skm/{tahun}/gambar/{lampiranId}`): laporan = artikel hukum (tipe 3)
+  berjenis `SKM_JENIS`, terbit; satu tahun boleh punya beberapa laporan (semester). Tahun dari kolom
+  tahun terbit dokumen, bukan dari judul; label periode ("Semester I") hanya dibaca dari judul.
+  **Konvensi pengunggah:** dua baris pertama kolom Abstrak `Nilai IKM: 84,52` dan `Mutu: B (Baik)`
+  menjadi angka sorot; baris sisanya menjadi ringkasan teks. Bila tidak berpola, hanya ringkasan
+  yang tampil. Lampirkan satu PDF laporan (dan, bila ada, satu gambar infografis png/jpg/webp).
+  Infografis hanya dilayani bila lampiran gambar lokal milik laporan SKM terbit pada tahun itu.
+- **Berita** (`/berita`, `/berita/{id}`, `/berita/{id}/gambar`): dari tabel `berita`; terbit hanya bila
+  `status = 1` (draf dan status kosong tidak pernah tampil). Isi HTML dibersihkan di server (tanpa skrip,
+  gaya, bingkai, gambar sisip) dan lagi di klien; foto utama dari kolom `image` (nama berkas aman,
+  ekstensi gambar allowlist) dibaca dari `PAGE_FILES_DIR`. Berita Media Center tidak lewat API ini.
 - **Unduhan** memakai ID buram `/dokumen/{id}/lampiran/{lampiranId}`. Jalur berkas selalu dari
   database; nama divalidasi (tanpa pemisah jalur, ekstensi allowlist) dan jalur akhir dipastikan
   tetap di `FILES_DIR` (realpath, dibuka dengan `O_NOFOLLOW`). Lampiran yang dibatasi tidak dilayani.
@@ -298,3 +313,11 @@ Daftar asumsi:
 7. Versi MySQL: **terjawab**, 8.4 (dump dari 8.4.4; diuji pada 8.4.11). MariaDB tidak diuji.
 8. Lokasi volume: berkas ada di root `common/dokumen` menurut feed; nama sub-folder di dalam volume
    Docker `jdihdprd_dokumen-uploads` belum dikonfirmasi (`FILES_SUBDIR` kosong = root volume).
+9. Isi `document.abstrak` untuk SKM: **belum terbukti** terisi dari form Artikel di dashboard (ada tabel
+   terpisah `abstrak` dengan `isi_abstrak_1..3`). Periksa satu artikel SKM nyata:
+   `SELECT id, judul, abstrak FROM document WHERE id = 10;`. Bila kosong, ringkasan dan angka sorot tidak
+   tampil (halaman SKM tetap menampilkan PDF); bila pengisinya tabel `abstrak`, perlu `SELECT` pada
+   tabel itu dan perubahan kueri.
+10. Berita backend: satu-satunya contoh dump ("Tesla", `status` kosong) tidak tampil menurut aturan terbit.
+    Bentuk isi HTML dari editor dan nilai `status` untuk berita terbit nyata belum terlihat (aturan
+    `status = 1` adalah keputusan pemilik); cek satu berita nyata setelah diunggah.

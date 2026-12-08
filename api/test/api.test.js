@@ -63,6 +63,18 @@ before(async () => {
     Buffer.from('89504e470d0a1a0a', 'hex')
   )
   await writeFile(join(pageDir, 'sop.pdf'), '%PDF-1.4 sop')
+  // SKM: laporan PDF dan infografis PNG di folder berkas dokumen; foto berita di folder halaman.
+  for (const n of ['skm-2026-s1.pdf', 'skm-2025-s2.pdf', 'skm-2025-s1.pdf'])
+    await writeFile(join(dir, n), `%PDF-1.4 ${n}`)
+  for (const n of [
+    'skm-2026-s1.png',
+    'skm-2025-s2.png',
+    'skm-rahasia.png',
+    'skm-draf.png',
+    'skm-salah.png'
+  ])
+    await writeFile(join(dir, n), Buffer.from('89504e470d0a1a0a', 'hex'))
+  await writeFile(join(pageDir, 'berita-1.jpg'), Buffer.from('ffd8ffe0', 'hex'))
   db = createDb(URL_)
   app = await make()
 })
@@ -86,7 +98,7 @@ describe('ringkasan dan daftar', { skip }, () => {
     assert.equal(k.peraturan.berlaku, 9)
     assert.deepEqual(
       [k.monografi.jumlah, k.artikel.jumlah, k.putusan.jumlah],
-      [2, 1, 1]
+      [2, 4, 2] // artikel: id 14 dan SKM 18-20; putusan: id 15 dan 23
     )
     assert.equal(r.json.data.terbaru.length, 3)
     assert.ok(
@@ -176,7 +188,7 @@ describe('ringkasan dan daftar', { skip }, () => {
     )
     assert.deepEqual(await ids('subyek=pasar'), ['2'])
     assert.deepEqual(await ids('tipe=monografi'), ['13', '16'])
-    assert.deepEqual(await ids('tipe=putusan'), ['15'])
+    assert.deepEqual(await ids('tipe=putusan'), ['15', '23'])
   })
 
   test('pencarian kata kunci, pola nomor/tahun, dan karakter khusus LIKE', async () => {
@@ -593,7 +605,7 @@ describe('referensi, PUU, statistik, halaman', { skip }, () => {
 
   test('statistik: KPI, status, jenis, tahun, dan hitungan 30 hari', async () => {
     const s = (await get('/statistik')).json.data
-    assert.equal(s.kpi.total, 15)
+    assert.equal(s.kpi.total, 19)
     assert.equal(s.kpi.peraturan_total, 11)
     assert.equal(s.kpi.peraturan_berlaku, 9)
     assert.deepEqual(s.status_peraturan, {
@@ -669,6 +681,228 @@ describe('referensi, PUU, statistik, halaman', { skip }, () => {
       404,
       'halaman HTML tidak punya berkas'
     )
+  })
+})
+
+describe('Survei Kepuasan Masyarakat (SKM)', { skip }, () => {
+  test('/skm: tahun yang punya laporan terbit, terbaru dulu; draf, tersembunyi, dan tipe lain tidak ikut', async () => {
+    const r = await get('/skm')
+    assert.equal(r.status, 200)
+    assert.deepEqual(r.json.data, [
+      { tahun: 2026, laporan: 1 },
+      { tahun: 2025, laporan: 2 }
+    ])
+    assert.equal(r.json.meta.sample, true)
+  })
+
+  test('/skm/2026: satu laporan dengan angka, ringkasan, PDF, dan infografis', async () => {
+    const r = await get('/skm/2026')
+    assert.equal(r.status, 200)
+    assert.equal(r.json.data.tahun, 2026)
+    assert.equal(r.json.data.laporan.length, 1)
+    const l = r.json.data.laporan[0]
+    assert.deepEqual(l, {
+      id: '18',
+      judul: 'Indeks Kepuasan Masyarakat Semester I Tahun 2026',
+      periode: 'Semester I',
+      tanggal_terbit: '2026-07-14',
+      ikm: 84.52,
+      mutu: { huruf: 'B', keterangan: 'Baik' },
+      ringkasan: [
+        'Pada Semester I Tahun 2026, IKM bernilai 84,52.',
+        'Survei diikuti 214 responden.'
+      ],
+      pdf: { lampiran_id: '12', nama: 'Laporan IKM Semester I 2026' },
+      gambar: { lampiran_id: '13', nama: 'Infografis IKM Semester I 2026' }
+    })
+  })
+
+  test('/skm/2025: dua laporan, terbaru dulu; abstrak HTML dibersihkan; cadangan tanggal dibuat; berkas terbatas dilewati', async () => {
+    const r = await get('/skm/2025')
+    assert.equal(r.status, 200)
+    const [a, b] = r.json.data.laporan
+    assert.equal(a.id, '19')
+    assert.equal(a.periode, 'Semester II')
+    assert.equal(a.tanggal_terbit, '2026-01-12')
+    assert.equal(a.ikm, 82.62)
+    assert.deepEqual(a.ringkasan, ['Survei diikuti 187 responden & aman.'])
+    assert.equal(
+      a.gambar.lampiran_id,
+      '15',
+      'infografis tertutup (16) dilewati'
+    )
+    assert.equal(a.pdf.lampiran_id, '14')
+
+    assert.equal(b.id, '20')
+    assert.equal(b.judul, 'Indeks Kepuasan Masyarakat Semester I Tahun 2025')
+    assert.equal(b.periode, 'Semester I')
+    assert.equal(b.tanggal_terbit, '2025-07-10', 'cadangan: tanggal dibuat')
+    assert.equal(b.ikm, null)
+    assert.equal(b.mutu, null)
+    assert.deepEqual(b.ringkasan, ['Hanya teks ringkasan tanpa angka sorot.'])
+    assert.equal(b.gambar, null)
+    assert.equal(b.pdf.lampiran_id, '17')
+    assert.ok(!r.body.includes('<script'), 'tidak ada HTML mentah dari abstrak')
+  })
+
+  test('respons memakai allowlist kolom: tanpa abstrak mentah, jalur berkas, atau kolom internal', async () => {
+    const l = (await get('/skm/2026')).json.data.laporan[0]
+    assert.deepEqual(Object.keys(l).sort(), [
+      'gambar',
+      'id',
+      'ikm',
+      'judul',
+      'mutu',
+      'pdf',
+      'periode',
+      'ringkasan',
+      'tanggal_terbit'
+    ])
+    assert.deepEqual(Object.keys(l.pdf).sort(), ['lampiran_id', 'nama'])
+    const body = (await get('/skm/2026')).body
+    assert.ok(!/skm-2026-s1|url_lampiran|created_|abstrak/i.test(body))
+  })
+
+  test('tahun tanpa laporan terbit, tahun draf/tersembunyi, tipe lain, di luar rentang: 404; format salah: 400', async () => {
+    for (const t of ['2031', '2027', '2023', '1800', '2101', '0000'])
+      assert.equal((await get(`/skm/${t}`)).status, 404, t)
+    for (const t of ['abcd', '202', '20266', '2026%20', '2026.5'])
+      assert.equal((await get(`/skm/${t}`)).status, 400, t)
+  })
+
+  test('gambar infografis: inline dengan header aman; hanya lampiran gambar milik laporan SKM tahun itu', async () => {
+    const r = await get('/skm/2026/gambar/13')
+    assert.equal(r.status, 200)
+    assert.equal(r.headers['content-type'], 'image/png')
+    assert.equal(r.headers['content-disposition'], 'inline')
+    assert.equal(r.headers['x-content-type-options'], 'nosniff')
+    assert.equal(
+      r.headers['content-security-policy'],
+      "default-src 'none'; sandbox"
+    )
+    assert.match(r.headers['cache-control'], /public, max-age=\d+/)
+    assert.equal((await get('/skm/2025/gambar/15')).status, 200)
+
+    // tahun salah, PDF (bukan gambar), terbatas, dokumen draf, tipe lain, tidak ada, format salah
+    for (const p of [
+      '/skm/2025/gambar/13',
+      '/skm/2026/gambar/12',
+      '/skm/2025/gambar/16',
+      '/skm/2027/gambar/18',
+      '/skm/2023/gambar/19',
+      '/skm/2026/gambar/999',
+      '/skm/1800/gambar/13'
+    ])
+      assert.equal((await get(p)).status, 404, p)
+    for (const p of ['/skm/2026/gambar/x', '/skm/26/gambar/13'])
+      assert.equal((await get(p)).status, 400, p)
+  })
+
+  test('gambar infografis memakai X-Accel-Redirect pada mode accel', async () => {
+    const accel = await make({ FILES_MODE: 'accel' })
+    try {
+      const r = await get('/skm/2026/gambar/13', { a: accel })
+      assert.equal(r.status, 200)
+      assert.equal(
+        r.headers['x-accel-redirect'],
+        '/internal-dokumen/skm-2026-s1.png'
+      )
+      assert.equal(r.headers['content-type'], 'image/png')
+    } finally {
+      await accel.close()
+    }
+  })
+
+  test('SKM_JENIS mengganti jenis yang dibaca; jenis lain tidak lagi tampil', async () => {
+    const lain = await make({ SKM_JENIS: 'majalah-hukum' })
+    try {
+      assert.deepEqual((await get('/skm', { a: lain })).json.data, [
+        { tahun: 2024, laporan: 1 }
+      ])
+      assert.equal((await get('/skm/2026', { a: lain })).status, 404)
+    } finally {
+      await lain.close()
+    }
+  })
+})
+
+describe('Berita JDIH', { skip }, () => {
+  test('daftar: hanya status terbit, terbaru dulu (seri tanggal menurut id), ringkasan teks polos', async () => {
+    const r = await get('/berita')
+    assert.equal(r.status, 200)
+    assert.deepEqual(
+      r.json.data.map(b => b.id),
+      ['5', '6', '1', '2']
+    )
+    assert.deepEqual(r.json.meta, {
+      page: 1,
+      per_page: 10,
+      total: 4,
+      total_pages: 1,
+      sample: true
+    })
+    const b1 = r.json.data.find(b => b.id === '1')
+    assert.deepEqual(b1, {
+      id: '1',
+      judul: 'Sosialisasi JDIH Bagi Perangkat Daerah',
+      tanggal: '2026-11-18',
+      ringkasan:
+        'Sekretariat DPRD mengadakan sosialisasi JDIH. Materi Mencari peraturan. Lihat hasil survei.',
+      gambar: true
+    })
+    // nama berkas berbahaya atau bukan gambar tidak dianggap punya gambar
+    assert.equal(r.json.data.find(b => b.id === '5').gambar, false)
+    assert.equal(r.json.data.find(b => b.id === '6').gambar, false)
+    assert.equal(r.json.data.find(b => b.id === '2').gambar, false)
+    assert.ok(!/script|onerror|iframe/i.test(r.body))
+  })
+
+  test('daftar: paginasi dan parameter tidak valid', async () => {
+    const r = await get('/berita?per_page=2&page=2')
+    assert.deepEqual(
+      r.json.data.map(b => b.id),
+      ['1', '2']
+    )
+    assert.equal(r.json.meta.total_pages, 2)
+    assert.equal((await get('/berita?page=0')).status, 400)
+    assert.equal((await get('/berita?per_page=51')).status, 400)
+    assert.equal(
+      (await get('/berita?x=1')).status,
+      200,
+      'parameter tak dikenal diabaikan (sama dengan rute lain)'
+    )
+  })
+
+  test('detail: isi dibersihkan (tanpa skrip, gambar sisip, bingkai); draf, status kosong, dan id tak ada: 404', async () => {
+    const r = await get('/berita/5')
+    assert.equal(r.status, 200)
+    assert.equal(r.json.data.isi_html, '<p>Teks aman.</p>')
+    assert.deepEqual(Object.keys(r.json.data).sort(), [
+      'gambar',
+      'id',
+      'isi_html',
+      'judul',
+      'tanggal'
+    ])
+    const b1 = (await get('/berita/1')).json.data
+    assert.match(b1.isi_html, /<h2>Materi<\/h2>/)
+    assert.match(
+      b1.isi_html,
+      /<a href="https:\/\/jdih\.dprd\.singkawangkota\.go\.id\/skm">/
+    )
+    for (const id of ['3', '4', '999'])
+      assert.equal((await get(`/berita/${id}`)).status, 404, id)
+    assert.equal((await get('/berita/abc')).status, 400)
+  })
+
+  test('gambar: inline dengan header aman; tanpa gambar, nama berbahaya, bukan gambar, draf: 404', async () => {
+    const r = await get('/berita/1/gambar')
+    assert.equal(r.status, 200)
+    assert.equal(r.headers['content-type'], 'image/jpeg')
+    assert.equal(r.headers['content-disposition'], 'inline')
+    assert.equal(r.headers['x-content-type-options'], 'nosniff')
+    for (const id of ['2', '3', '4', '5', '6', '999'])
+      assert.equal((await get(`/berita/${id}/gambar`)).status, 404, id)
   })
 })
 
@@ -824,6 +1058,12 @@ describe('akun database baca-saja', { skip }, () => {
     await denied('SELECT * FROM `user`')
     await denied('SELECT * FROM `member`')
     await denied('SELECT * FROM visitor_log')
+    // berita: hanya baca (SELECT diizinkan; ubah/hapus ditolak)
+    const [rows] = await conn.query('SELECT COUNT(*) AS n FROM berita')
+    assert.ok(rows[0].n >= 1)
+    await denied("INSERT INTO berita (judul) VALUES ('x')")
+    await denied("UPDATE berita SET judul = 'x' WHERE id = 1")
+    await denied('DELETE FROM berita WHERE id = 1')
     await conn.end()
   })
 })

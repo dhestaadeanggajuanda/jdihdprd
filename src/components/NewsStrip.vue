@@ -3,7 +3,11 @@
     <div class="newsstrip-in">
       <span class="ico"><AppIcon name="newspaper" /></span>
       <p v-if="post">
-        <small>Berita terbaru · {{ formatDate(post.date) }}</small>
+        <small
+          >Berita terbaru<template v-if="post.date">
+            · {{ formatDate(post.date) }}</template
+          ></small
+        >
         <span class="clamp">{{ post.title }}</span>
       </p>
       <p v-else aria-hidden="true">
@@ -20,8 +24,8 @@ import AppIcon from './AppIcon.vue'
 import NavLink from './NavLink.vue'
 import { formatDate } from '@/utils/format.js'
 
-// Satu baris berita terbaru yang mengintip. Hilang bila berita gagal dimuat
-// (galatnya ditampilkan di bagian "Berita terkait").
+// Satu baris berita terbaru (Media Center atau JDIH) yang mengintip. Hilang bila berita
+// gagal dimuat (galatnya ditampilkan di bagian "Berita terbaru").
 defineProps({
   post: { type: Object, default: null },
   loading: { type: Boolean, default: false }

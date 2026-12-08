@@ -59,3 +59,35 @@ const OPTIONS = {
 }
 
 export const cleanHtml = html => sanitizeHtml(String(html ?? ''), OPTIONS)
+
+// Teks polos dari isian yang bisa berupa HTML (editor) atau teks biasa (kolom teks): tag dibuang
+// beserta skrip/gayanya, akhir paragraf dan <br> menjadi baris baru, entitas didekode. Hasilnya
+// untuk disajikan sebagai TEKS (klien memakai interpolasi, bukan v-html), bukan sebagai HTML.
+const TEXT_OPTIONS = {
+  allowedTags: [],
+  allowedAttributes: {},
+  nonTextTags: OPTIONS.nonTextTags,
+  disallowedTagsMode: 'discard'
+}
+const ENTITAS = [
+  [/&lt;/g, '<'],
+  [/&gt;/g, '>'],
+  [/&quot;/g, '"'],
+  [/&#39;/g, "'"],
+  [/&amp;/g, '&']
+]
+export function htmlToText(html) {
+  const dgBaris = String(html ?? '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/<\s*\/\s*(?:p|div|li|h[1-6]|tr|blockquote)\s*>/gi, '\n')
+    .replace(/<\s*br\s*\/?\s*>/gi, '\n')
+  let out = sanitizeHtml(dgBaris, TEXT_OPTIONS)
+  for (const [re, to] of ENTITAS) out = out.replace(re, to)
+  return out
+    .replace(/[ \t ]+/g, ' ')
+    .split('\n')
+    .map(l => l.trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}

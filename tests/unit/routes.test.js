@@ -70,6 +70,31 @@ describe('rute Profil dan kebijakan', () => {
     })
   })
 
+  it('rute SKM: tahun empat digit opsional; tab Profil aktif, induk logis hub', () => {
+    const r = rute('skm')
+    expect(r.path).toBe('skm/:tahun(\\d{4})?')
+    expect(r.meta).toMatchObject({
+      bar: 'back',
+      back: '/info',
+      nav: 'skm',
+      app: 'profil'
+    })
+  })
+
+  it('rute detail berita JDIH: ID angka, induk logis daftar berita', () => {
+    const r = rute('berita-detail')
+    expect(r.path).toBe('berita/:id(\\d{1,10})')
+    expect(r.meta).toMatchObject({
+      bar: 'back',
+      back: '/berita',
+      nav: 'berita'
+    })
+    // Daftar /berita tetap rute sendiri dan berada sebelum rute tangkap-semua.
+    expect(anak.findIndex(x => x.name === 'berita')).toBeLessThan(
+      anak.findIndex(x => x.name === 'tidak-ditemukan')
+    )
+  })
+
   it('halaman tidak ditemukan tetap terakhir', () => {
     expect(anak.at(-1).name).toBe('tidak-ditemukan')
   })
@@ -93,8 +118,17 @@ describe('navigasi', () => {
       'Dokumen',
       'Pembentukan PUU',
       'Berita',
-      'Statistik'
+      'Statistik',
+      'SKM'
     ])
+  })
+
+  it('SKM: label pendek di menu atas dilengkapi nama lengkap untuk pembaca layar', () => {
+    expect(MAIN_NAV.find(n => n.key === 'skm')).toMatchObject({
+      label: 'SKM',
+      sr: 'Survei Kepuasan Masyarakat',
+      to: '/skm'
+    })
   })
 
   it('tab bawah: Profil di posisi dua dan membuka hub', () => {

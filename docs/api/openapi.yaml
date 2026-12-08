@@ -37,6 +37,8 @@ tags:
   - name: Referensi
   - name: Statistik
   - name: Halaman
+  - name: SKM
+  - name: Berita
 paths:
   /ringkasan:
     get:
@@ -389,6 +391,170 @@ paths:
             image/*: { schema: { type: string, format: binary } }
             application/pdf: { schema: { type: string, format: binary } }
         '404': { $ref: '#/components/responses/Galat' }
+  /skm:
+    get:
+      tags: [SKM]
+      summary: Tahun yang punya laporan Survei Kepuasan Masyarakat
+      description: |
+        Laporan SKM adalah artikel hukum (tipe 3) berjenis "Indeks Kepuasan Masyarakat"
+        (kode jenis dapat diganti lewat `SKM_JENIS` di server). Hanya dokumen terbit
+        dan tidak tersembunyi yang dihitung. Tahun terbaru lebih dulu.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [tahun, laporan]
+                      properties:
+                        tahun: { type: integer }
+                        laporan:
+                          {
+                            type: integer,
+                            description: Jumlah laporan terbit pada tahun itu
+                          }
+                  meta: { $ref: '#/components/schemas/MetaTanda' }
+  /skm/{tahun}:
+    get:
+      tags: [SKM]
+      summary: Laporan SKM satu tahun
+      description: |
+        Satu tahun dapat memuat lebih dari satu laporan (mis. Semester I dan II), terbaru
+        dulu. `ikm` dan `mutu` dibaca dari dua baris awal kolom `abstrak` bila berpola
+        `Nilai IKM: 84,52` dan `Mutu: B (Baik)`; selain itu `null`. Baris sisanya menjadi
+        `ringkasan` (teks polos, paragraf per elemen; HTML dari editor dibuang di server).
+        `tanggal_terbit` = tanggal penetapan, cadangan tanggal dokumen dibuat.
+        `pdf` dan `gambar` adalah lampiran pertama yang tidak dibatasi aksesnya: PDF lewat
+        `/dokumen/{id}/lampiran/{lampiranId}`, infografis lewat `/skm/{tahun}/gambar/{lampiranId}`.
+        Tahun tanpa laporan terbit dijawab 404.
+      parameters:
+        - { $ref: '#/components/parameters/Tahun' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [tahun, laporan]
+                    properties:
+                      tahun: { type: integer }
+                      laporan:
+                        type: array
+                        maxItems: 12
+                        items: { $ref: '#/components/schemas/LaporanSkm' }
+                  meta: { $ref: '#/components/schemas/MetaTanda' }
+        '400': { $ref: '#/components/responses/Galat' }
+        '404': { $ref: '#/components/responses/Galat' }
+  /skm/{tahun}/gambar/{lampiranId}:
+    get:
+      tags: [SKM]
+      summary: Infografis laporan SKM (gambar)
+      description: |
+        Hanya lampiran GAMBAR lokal (png, jpg, webp, gif; bukan SVG) milik laporan SKM
+        terbit pada tahun itu dan tidak dibatasi aksesnya. Dilayani `inline` dengan
+        `X-Content-Type-Options: nosniff` dan `Content-Security-Policy: default-src 'none'; sandbox`;
+        pada mode `accel` nginx yang mengirim berkas (`X-Accel-Redirect`).
+      parameters:
+        - { $ref: '#/components/parameters/Tahun' }
+        - {
+            name: lampiranId,
+            in: path,
+            required: true,
+            schema: { type: string, pattern: '^\d{1,10}$' }
+          }
+      responses:
+        '200':
+          description: Gambar
+          content:
+            image/*: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/Galat' }
+        '404': { $ref: '#/components/responses/Galat' }
+  /berita:
+    get:
+      tags: [Berita]
+      summary: Berita di backend JDIH
+      description: |
+        Hanya berita berstatus terbit (`status = 1`), terbaru dulu (tanggal, lalu id).
+        `ringkasan` adalah teks polos (maksimal sekitar 200 karakter). Berita Media Center
+        tidak lewat API ini: klien memuatnya langsung dari WordPress dan menggabungkannya.
+      parameters:
+        - {
+            name: page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 1000, default: 1 }
+          }
+        - {
+            name: per_page,
+            in: query,
+            schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+          }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BeritaRingkas' }
+                  meta: { $ref: '#/components/schemas/Halaman' }
+        '400': { $ref: '#/components/responses/Galat' }
+  /berita/{id}:
+    get:
+      tags: [Berita]
+      summary: Isi satu berita
+      description: |
+        `isi_html` dibersihkan di server (allowlist; tanpa skrip, gaya, bingkai, formulir, dan
+        gambar sisip; `<h1>` menjadi `<h2>`) dan **tetap tidak dipercaya**: klien membersihkannya
+        sekali lagi (DOMPurify) sebelum menampilkannya. Berita belum terbit dijawab 404.
+      parameters:
+        - { $ref: '#/components/parameters/DokumenId' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/BeritaDetail' }
+                  meta: { $ref: '#/components/schemas/MetaTanda' }
+        '400': { $ref: '#/components/responses/Galat' }
+        '404': { $ref: '#/components/responses/Galat' }
+  /berita/{id}/gambar:
+    get:
+      tags: [Berita]
+      summary: Foto utama berita
+      description: |
+        Nama berkas dari database divalidasi (segmen terakhir, ekstensi gambar allowlist, bukan SVG)
+        dan jalur akhir dipastikan tetap berada di `PAGE_FILES_DIR`. Dilayani `inline` dengan
+        `nosniff` dan CSP `sandbox`. Berita tanpa foto atau belum terbit dijawab 404; klien
+        memakai `gambar: true` pada daftar/detail untuk tahu ada foto.
+      parameters:
+        - { $ref: '#/components/parameters/DokumenId' }
+      responses:
+        '200':
+          description: Gambar
+          content:
+            image/*: { schema: { type: string, format: binary } }
+        '400': { $ref: '#/components/responses/Galat' }
+        '404': { $ref: '#/components/responses/Galat' }
 components:
   parameters:
     DokumenId:
@@ -396,6 +562,12 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: '^\d{1,10}$' }
+    Tahun:
+      name: tahun
+      in: path
+      required: true
+      description: Empat digit; di luar 1900 sampai 2100 dijawab 404
+      schema: { type: string, pattern: '^\d{4}$' }
   responses:
     Galat:
       description: Galat (RFC 9457)
@@ -640,3 +812,68 @@ components:
               tahun: { type: integer }
               jumlah: { type: integer }
               berjalan: { type: boolean, description: Tahun yang belum selesai }
+    BerkasSkm:
+      type: object
+      nullable: true
+      description: Lampiran terpilih; null bila tidak ada
+      required: [lampiran_id, nama]
+      properties:
+        lampiran_id: { type: string, pattern: '^\d{1,10}$' }
+        nama: { type: string }
+    LaporanSkm:
+      type: object
+      required:
+        [id, judul, periode, tanggal_terbit, ikm, mutu, ringkasan, pdf, gambar]
+      properties:
+        id: { type: string, description: ID dokumen (untuk rute lampiran) }
+        judul: { type: string }
+        periode:
+          {
+            type: string,
+            nullable: true,
+            example: Semester I,
+            description: Dari judul (Semester atau Triwulan); null bila tidak ada
+          }
+        tanggal_terbit: { type: string, format: date, nullable: true }
+        ikm:
+          {
+            type: number,
+            nullable: true,
+            minimum: 0,
+            maximum: 100,
+            example: 84.52
+          }
+        mutu:
+          type: object
+          nullable: true
+          properties:
+            huruf: { type: string, enum: [A, B, C, D] }
+            keterangan: { type: string, example: Baik }
+        ringkasan:
+          type: array
+          maxItems: 12
+          items: { type: string, maxLength: 2000 }
+        pdf: { $ref: '#/components/schemas/BerkasSkm' }
+        gambar: { $ref: '#/components/schemas/BerkasSkm' }
+    BeritaRingkas:
+      type: object
+      required: [id, judul, tanggal, ringkasan, gambar]
+      properties:
+        id: { type: string, pattern: '^\d{1,10}$' }
+        judul: { type: string }
+        tanggal: { type: string, format: date, nullable: true }
+        ringkasan: { type: string, description: Teks polos }
+        gambar:
+          {
+            type: boolean,
+            description: 'Ada foto utama yang valid (lihat `/berita/{id}/gambar`)'
+          }
+    BeritaDetail:
+      type: object
+      required: [id, judul, tanggal, gambar, isi_html]
+      properties:
+        id: { type: string }
+        judul: { type: string }
+        tanggal: { type: string, format: date, nullable: true }
+        gambar: { type: boolean }
+        isi_html: { type: string, maxLength: 200000 }

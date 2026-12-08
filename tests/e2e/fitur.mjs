@@ -12,6 +12,9 @@
 // Permintaan ke surveidigital.spbe.go.id dicegat dan dijawab halaman palsu: SPBE menolak Referer dari
 // localhost, jadi isi survei asli hanya bisa dilihat di hostname produksi.
 //
+// Hanya SKM dan Berita gabungan (tanpa variabel di atas; Media Center dipalsukan oleh pencegat):
+//   FITUR_HANYA='^(skm|berita)' BASE_URL=http://localhost:9000 npm run test:e2e:fitur
+//
 // Berkas lampiran dicegat dan dikembalikan lewat Node: Chrome headless menjawab 204 untuk
 // fetch berkas berkepala attachment dari server dev, jadi jalur klien diuji dengan
 // isi PDF yang sama dari API palsu.
@@ -61,9 +64,15 @@ const browser = await puppeteer.launch({
   args: ['--no-sandbox', ...JSON.parse(process.env.CHROME_ARGS ?? '[]')]
 })
 
+// FITUR_HANYA=<regex> menjalankan hanya bagian yang judulnya cocok, mis. FITUR_HANYA='^(skm|berita)'.
+const HANYA = process.env.FITUR_HANYA
+  ? new RegExp(process.env.FITUR_HANYA, 'i')
+  : null
+
 let sectionNo = 0
 async function section(titulo, fn) {
   sectionNo += 1
+  if (HANYA && !HANYA.test(titulo)) return
   try {
     await fn()
   } catch (err) {
@@ -111,19 +120,53 @@ async function openPage(viewport, { scheme = 'light', touch } = {}) {
 const HALAMAN_SURVEI =
   '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Survei uji</title></head><body><h1 id="ok">Survei uji</h1><button id="tombol" type="button">Kirim</button></body></html>'
 
-// Pencegat: lampiran (PDF), survei, dan POST Asisten. `opsi` dapat diubah selama uji.
+// Media Center palsu (WordPress REST) supaya uji Berita tidak bergantung pada situs sungguhan.
+// Tanggal 2026-11-10 dan 2026-11-17 sengaja berselang dengan berita JDIH contoh (2026-11-18,
+// 2026-11-09, 2026-10-02) agar urutan gabungan dapat diperiksa.
+const MC_ASAL = 'https://mediacenter.singkawangkota.go.id'
+const wpPost = (id, tanggal, judul) => ({
+  id,
+  date: `${tanggal}T08:00:00`,
+  link: `${MC_ASAL}/berita/p-${id}/`,
+  title: { rendered: judul },
+  excerpt: { rendered: '<p>Ringkasan berita Media Center contoh.</p>' },
+  featured_media: 0
+})
+const MC_POSTS = [
+  wpPost(1, '2026-11-10', 'MC satu'),
+  wpPost(2, '2026-11-17', 'MC dua')
+]
+
+// Pencegat: lampiran (PDF), survei, Media Center, berita JDIH, infografis SKM, dan POST Asisten.
+// `opsi` dapat diubah selama uji. mc/jdih/gambarSkm: null = jaringan sungguhan; 'ok' atau 'gagal'.
 async function pasangPencegat(page, opsi = {}) {
   page.opsi = {
     lampiran: 'ok',
     asisten: null,
     detail: null,
     survei: 'ok',
+    mc: null,
+    jdih: null,
+    gambarSkm: null,
     ...opsi
   }
   await page.setRequestInterception(true)
   page.on('request', async req => {
     const u = req.url()
     try {
+      if (page.opsi.mc && u.startsWith(MC_ASAL)) {
+        if (page.opsi.mc === 'gagal') return await req.abort('failed')
+        return await req.respond({
+          status: 200,
+          contentType: 'application/json',
+          headers: { 'access-control-allow-origin': '*' },
+          body: JSON.stringify(u.includes('/media?') ? [] : MC_POSTS)
+        })
+      }
+      if (page.opsi.jdih === 'gagal' && /\/api\/v1\/berita(\?|$)/.test(u))
+        return await req.abort('failed')
+      if (page.opsi.gambarSkm === 'gagal' && /\/skm\/\d{4}\/gambar\//.test(u))
+        return await req.abort('failed')
       if (u.includes('/lampiran/')) {
         page.log.lampiran += 1
         const mode = page.opsi.lampiran
@@ -304,8 +347,8 @@ try {
     )
     check(
       nav.join('|') ===
-        'Beranda|Profil|Dokumen|Pembentukan PUU|Berita|Statistik',
-      'profil: urutan menu header Beranda, Profil, Dokumen, ...',
+        'Beranda|Profil|Dokumen|Pembentukan PUU|Berita|Statistik|SKM (Survei Kepuasan Masyarakat)',
+      'profil: urutan menu header Beranda, Profil, Dokumen, ..., SKM',
       nav.join('|')
     )
     for (const path of [
@@ -535,9 +578,13 @@ try {
     )
     check(
       grup.join('|') ===
-        'Profil instansi|Kebijakan|Notifikasi|Tampilan|Tautan terkait',
-      'profil: hub memuat grup Profil instansi, Kebijakan, Notifikasi, Tampilan, Tautan terkait',
+        'Profil instansi|Layanan|Kebijakan|Notifikasi|Tampilan|Tautan terkait',
+      'profil: hub memuat grup Profil instansi, Layanan, Kebijakan, Notifikasi, Tampilan, Tautan terkait',
       grup.join('|')
+    )
+    // Dibawa ke tengah layar dulu: tab bawah (fixed) dapat menutupi baris di dekat tepi bawah.
+    await page.$eval('a.srow[href="/kebijakan-privasi"]', el =>
+      el.scrollIntoView({ block: 'center' })
     )
     await page.click('a.srow[href="/kebijakan-privasi"]')
     await page.waitForFunction(
@@ -2554,6 +2601,693 @@ try {
       await galat.close()
     }
   )
+
+  // ---------- SKM (Survei Kepuasan Masyarakat) ----------
+  // Data dari API palsu (dev/mock-api): 2026 satu laporan; 2025 dua laporan (Semester II dengan
+  // infografis, Semester I tanpa); 2024 satu laporan tanpa angka, periode, dan infografis.
+  await section('skm/desktop: menu atas, tahun, periode, isi', async () => {
+    const page = await openPage(DESKTOP)
+    await pasangPencegat(page)
+    await go(page, '/')
+    const menu = await page.$$eval('.mainnav a', as =>
+      as.map(a => a.textContent.replace(/\s+/g, ' ').trim())
+    )
+    check(
+      menu.length === 7 && menu[5] === 'Statistik' && menu[6].startsWith('SKM'),
+      'skm/menu: menu atas berisi 7 item, SKM paling kanan setelah Statistik',
+      menu.join(' | ')
+    )
+    await page.click('.mainnav a[href="/skm"]')
+    await page.waitForSelector('.skm', { timeout: 10000 })
+    check(
+      new URL(page.url()).pathname === '/skm',
+      'skm/menu: item SKM membuka /skm',
+      page.url()
+    )
+    check(
+      (await page.$eval('.mainnav a[href="/skm"]', a =>
+        a.getAttribute('aria-current')
+      )) === 'page',
+      'skm/menu: item SKM bertanda aria-current="page"'
+    )
+    check(
+      (await page.$$eval('h1', e => e.length)) === 1,
+      'skm: tepat satu <h1>'
+    )
+
+    // Pemilih tahun: tautan (bukan tab ARIA), terbaru paling kiri, yang aktif bertanda.
+    const tahun = await page.$$eval('nav[aria-labelledby="l-tahun"] a', as =>
+      as.map(a => ({
+        t: a.textContent.trim(),
+        cur: a.getAttribute('aria-current')
+      }))
+    )
+    check(
+      tahun.map(x => x.t).join(',') === '2026,2025,2024' &&
+        tahun[0].cur === 'page' &&
+        tahun.slice(1).every(x => !x.cur),
+      'skm: pemilih tahun 2026, 2025, 2024; tahun terbaru aktif (aria-current)',
+      JSON.stringify(tahun)
+    )
+    check(
+      (await page.$('[role="tablist"], [role="tab"]')) === null,
+      'skm: pemilih tahun bukan tab ARIA (tautan biasa)'
+    )
+    check(
+      (await text(page, '#h-skm')) ===
+        'Indeks Kepuasan Masyarakat Semester I Tahun 2026',
+      'skm: tanpa tahun di alamat menampilkan laporan tahun terbaru',
+      String(await text(page, '#h-skm'))
+    )
+    check(
+      (await page.$('nav[aria-labelledby="l-periode"]')) === null,
+      'skm: satu laporan dalam setahun tanpa pemilih periode'
+    )
+    check(
+      (await text(page, '.ikm .kpi .v.num')) === '84,52' &&
+        String(await text(page, '.ikm .kpi:nth-child(2) .v')).startsWith('B'),
+      'skm: ubin Nilai IKM (84,52 koma desimal Indonesia) dan Mutu B',
+      String(await text(page, '.ikm'))
+    )
+    check(
+      (await page.$eval('.skm-meta time', t => t.getAttribute('datetime'))) ===
+        '2026-07-14',
+      'skm: tanggal terbit dalam elemen <time>'
+    )
+    const unduh = await page.$eval('.skm-key a.btn-primary', a => ({
+      href: a.getAttribute('href'),
+      t: a.target,
+      rel: a.rel
+    }))
+    check(
+      unduh.href.endsWith('/dokumen/9101/lampiran/9101') &&
+        unduh.t === '_blank' &&
+        /noopener/.test(unduh.rel),
+      'skm: Unduh PDF memakai rute lampiran dokumen, tab baru, rel aman',
+      JSON.stringify(unduh)
+    )
+    await page
+      .waitForFunction(
+        () => {
+          const i = document.querySelector('.skm figure img')
+          return i && i.complete && i.naturalWidth > 0
+        },
+        { timeout: 10000 }
+      )
+      .catch(() => {})
+    const info = await page.$eval('.skm figure img', i => ({
+      ok: i.complete && i.naturalWidth > 0,
+      alt: i.alt,
+      src: i.getAttribute('src')
+    }))
+    check(
+      info.ok &&
+        info.alt.startsWith('Infografis Indeks Kepuasan') &&
+        info.src.endsWith('/skm/2026/gambar/9201'),
+      'skm: infografis tampil (alt bermakna) dari rute /skm/:tahun/gambar/:id',
+      JSON.stringify(info)
+    )
+    await page.waitForSelector('.pv-inline canvas', { timeout: 15000 })
+    check(true, 'skm: pratinjau PDF laporan tampil (kanvas halaman pertama)')
+    await sehat(page, 'skm/2026')
+    await axe(page, 'skm/2026/desktop')
+
+    // Dua laporan dalam setahun: pemilih periode, ?laporan=<id>.
+    await page.click('nav[aria-labelledby="l-tahun"] a[href="/skm/2025"]')
+    await page.waitForSelector('nav[aria-labelledby="l-periode"]', {
+      timeout: 10000
+    })
+    check(
+      new URL(page.url()).pathname === '/skm/2025',
+      'skm: memilih tahun 2025 membuka /skm/2025',
+      page.url()
+    )
+    const per = await page.$$eval('nav[aria-labelledby="l-periode"] a', as =>
+      as.map(a => ({
+        t: a.textContent.trim(),
+        cur: a.getAttribute('aria-current')
+      }))
+    )
+    check(
+      per.map(x => x.t).join(',') === 'Semester II,Semester I' &&
+        per[0].cur === 'page' &&
+        !per[1].cur,
+      'skm/2025: pemilih periode Semester II lalu Semester I; terbaru aktif',
+      JSON.stringify(per)
+    )
+    await page.click('nav[aria-labelledby="l-periode"] li:nth-child(2) a')
+    await page.waitForFunction(() => location.search.includes('laporan=9103'), {
+      timeout: 8000
+    })
+    await page.waitForFunction(
+      () =>
+        document
+          .getElementById('h-skm')
+          ?.textContent.includes('Semester I Tahun 2025'),
+      { timeout: 8000 }
+    )
+    check(
+      (await text(page, '.ikm .kpi .v.num')) === '79,93' &&
+        (await page.$('#h-info')) === null,
+      'skm/2025: Semester I (?laporan=9103) menampilkan IKM 79,93 tanpa bagian Infografis',
+      String(await text(page, '.ikm'))
+    )
+    check(
+      (
+        await page.$eval('.skm-key a.btn-primary', a => a.getAttribute('href'))
+      ).endsWith('/dokumen/9103/lampiran/9103'),
+      'skm/2025: tombol Unduh PDF mengikuti laporan terpilih'
+    )
+    await axe(page, 'skm/2025-s1/desktop')
+
+    // Muat langsung dengan ?laporan, laporan tak dikenal, dan tahun tanpa angka.
+    await go(page, '/skm/2025?laporan=9103')
+    check(
+      /Semester I Tahun 2025/.test(String(await text(page, '#h-skm'))),
+      'skm: tautan langsung ?laporan=9103 membuka Semester I'
+    )
+    await go(page, '/skm/2025?laporan=tidak-ada')
+    check(
+      /Semester II Tahun 2025/.test(String(await text(page, '#h-skm'))),
+      'skm: ?laporan tidak dikenal jatuh ke laporan terbaru tahun itu'
+    )
+    await go(page, '/skm/2024')
+    check(
+      (await page.$('.ikm')) === null &&
+        (await page.$('#h-info')) === null &&
+        (await page.$('nav[aria-labelledby="l-periode"]')) === null &&
+        (await page.$('#h-ringkas')) !== null,
+      'skm/2024: tanpa angka IKM, periode, dan infografis; ringkasan dan PDF tetap'
+    )
+    await axe(page, 'skm/2024/desktop')
+
+    // Tahun tanpa laporan dan tahun tak valid.
+    await go(page, '/skm/2031')
+    check(
+      /Belum ada SKM untuk tahun ini/.test(
+        String(await text(page, 'main, #main'))
+      ) &&
+        /Lihat SKM terbaru \(2026\)/.test(
+          String(await text(page, 'a.btn-tonal[href="/skm"]'))
+        ),
+      'skm/2031: "Belum ada SKM untuk tahun ini" dengan tautan ke tahun terbaru'
+    )
+    await axe(page, 'skm/2031/desktop')
+
+    // Menu atas 7 item pada 1024 px (lebar desktop terkecil): tanpa luapan, logo tidak terjepit,
+    // dan menu berakhir sebelum kotak cari.
+    await page.setViewport({ width: 1024, height: 800, deviceScaleFactor: 1 })
+    await sleep(300)
+    const m1024 = await page.evaluate(() => {
+      const r = s => document.querySelector(s).getBoundingClientRect()
+      return {
+        luap: document.documentElement.scrollWidth - innerWidth,
+        logo: Math.round(r('.topbar .brand img').width),
+        navKanan: Math.round(r('.mainnav').right),
+        cariKiri: Math.round(r('.hdr-search').left)
+      }
+    })
+    check(
+      m1024.luap <= 0 && m1024.logo >= 170 && m1024.navKanan <= m1024.cariKiri,
+      'skm/menu: pada 1024 px tanpa luapan, logo tidak terjepit, menu berakhir sebelum kotak cari',
+      JSON.stringify(m1024)
+    )
+    await page.setViewport(DESKTOP)
+    await go(page, '/skm/20x1')
+    check(
+      new URL(page.url()).pathname === '/skm/20x1' &&
+        /tidak ditemukan|404/i.test(String(await text(page, 'main, #main'))),
+      'skm: tahun bukan empat angka jatuh ke halaman 404 (alamat dibatasi rute)',
+      String(await text(page, 'h1'))
+    )
+    await page.close()
+  })
+
+  await section('skm: infografis gagal dimuat dan Coba lagi', async () => {
+    const page = await openPage(DESKTOP)
+    await pasangPencegat(page, { gambarSkm: 'gagal' })
+    await go(page, '/skm/2025')
+    await page.waitForSelector('.page-figure-gagal', { timeout: 10000 })
+    check(
+      /Infografis belum dapat ditampilkan/.test(
+        String(await text(page, '.page-figure-gagal'))
+      ) &&
+        (await page.$eval('.page-figure-gagal', e =>
+          e.getAttribute('role')
+        )) === 'status',
+      'skm/gambar: pesan "Infografis belum dapat ditampilkan" (role=status)'
+    )
+    check(
+      /^\s*Ringkasan hasil/.test(String(await text(page, '#h-ringkas'))) &&
+        (await page.$('.skm-key a.btn-primary')) !== null,
+      'skm/gambar: ringkasan dan Unduh PDF tetap tersedia saat gambar gagal'
+    )
+    await axe(page, 'skm/gambar-gagal')
+    page.opsi.gambarSkm = null
+    await page.click('.page-figure-gagal button')
+    await page
+      .waitForFunction(
+        () => {
+          const i = document.querySelector('.skm figure img')
+          return i && i.complete && i.naturalWidth > 0
+        },
+        { timeout: 10000 }
+      )
+      .catch(() => {})
+    check(
+      (await page.$('.page-figure-gagal')) === null &&
+        (await page.$eval('.skm figure img', i => i.naturalWidth)) > 0,
+      'skm/gambar: Coba lagi memuat infografis setelah jaringan pulih'
+    )
+    await page.close()
+  })
+
+  await section(
+    'skm/ponsel dan tablet: hub Profil, tab, tata letak',
+    async () => {
+      for (const [nama, vp] of [
+        ['ponsel', PHONE],
+        ['tablet', TABLET]
+      ]) {
+        const page = await openPage(vp)
+        await pasangPencegat(page)
+        await go(page, '/info')
+        check(
+          /Layanan/.test(String(await text(page, '#h-layanan'))) &&
+            (await page.$('a.srow[href="/skm"]')) !== null,
+          `skm/${nama}: hub Profil memuat grup "Layanan" dengan baris SKM`
+        )
+        check(
+          (await page.$('.mainnav')) === null ||
+            !(await vis(page, '.mainnav a[href="/skm"]')),
+          `skm/${nama}: menu atas desktop tidak tampil (SKM lewat hub Profil)`
+        )
+        await page.click('a.srow[href="/skm"]')
+        await page.waitForSelector('.skm', { timeout: 10000 })
+        check(
+          new URL(page.url()).pathname === '/skm',
+          `skm/${nama}: baris SKM membuka /skm`,
+          page.url()
+        )
+        const tab = await page.$$eval('.appnav a', as =>
+          as.map(a => ({
+            t: a.textContent.trim(),
+            cur: a.getAttribute('aria-current')
+          }))
+        )
+        check(
+          tab.length === 5 &&
+            tab
+              .filter(x => x.cur === 'page')
+              .map(x => x.t)
+              .join() === 'Profil',
+          `skm/${nama}: tab bawah tetap lima; tab Profil bertanda di halaman SKM`,
+          JSON.stringify(tab)
+        )
+        await page
+          .waitForFunction(
+            () => document.querySelector('.skm figure img')?.naturalWidth > 0,
+            { timeout: 10000 }
+          )
+          .catch(() => {})
+        await sehat(page, `skm/${nama}`)
+        await axe(page, `skm/${nama}`)
+        // Target ketuk pemilih tahun/periode >= 44 px (WCAG 2.5.8 butuh 24; kita lebih besar).
+        const kecil = await page.$$eval('.pick a, .pick button', els =>
+          els
+            .map(e => e.getBoundingClientRect())
+            .filter(r => r.height < 44)
+            .map(r => Math.round(r.height))
+        )
+        check(
+          kecil.length === 0,
+          `skm/${nama}: pemilih tahun/periode berukuran ketuk >= 44 px`,
+          kecil.join(',')
+        )
+        await page.close()
+      }
+    }
+  )
+
+  // ---------- Berita gabungan (Media Center + berita JDIH) ----------
+  await section('berita/desktop: gabungan, urutan, label, tautan', async () => {
+    const page = await openPage(DESKTOP)
+    await pasangPencegat(page, { mc: 'ok' })
+    await go(page, '/berita')
+    await page.waitForSelector('.posts .post', { timeout: 15000 })
+    const kartu = await page.$$eval('.posts .post', els =>
+      els.map(a => {
+        const link = a.querySelector('h3 a')
+        return {
+          judul: link.textContent.replace(/\s+/g, ' ').trim(),
+          sumber: a.querySelector('.src-l .badge').textContent.trim(),
+          href: link.getAttribute('href'),
+          t: link.getAttribute('target'),
+          rel: link.getAttribute('rel'),
+          tgl: a.querySelector('time')?.getAttribute('datetime') ?? ''
+        }
+      })
+    )
+    const sumberSet = new Set(kartu.map(k => k.sumber))
+    check(
+      sumberSet.has('Media Center') && sumberSet.has('JDIH'),
+      'berita: kartu dari dua sumber, tiap kartu berlabel teks sumber',
+      [...sumberSet].join(', ')
+    )
+    const tanggal = kartu.map(k => k.tgl.slice(0, 10))
+    check(
+      tanggal.every((t, i) => i === 0 || tanggal[i - 1] >= t),
+      'berita: gabungan urut tanggal terbaru lebih dulu lintas sumber',
+      tanggal.join(' > ')
+    )
+    const jdih = kartu.filter(k => k.sumber === 'JDIH')
+    const mc = kartu.filter(k => k.sumber === 'Media Center')
+    check(
+      jdih.length > 0 &&
+        jdih.every(k => /^\/berita\/\d+$/.test(k.href) && !k.t),
+      'berita: kartu JDIH membuka halaman detail di aplikasi (tanpa tab baru)',
+      JSON.stringify(jdih[0])
+    )
+    check(
+      mc.length > 0 &&
+        mc.every(
+          k =>
+            k.href.startsWith(`${MC_ASAL}/`) &&
+            k.t === '_blank' &&
+            /noopener/.test(k.rel)
+        ),
+      'berita: kartu Media Center membuka situs Media Center di tab baru, rel aman',
+      JSON.stringify(mc[0])
+    )
+    check(
+      /dua sumber, terbaru lebih dulu/.test(
+        String(await text(page, '.src-count'))
+      ) && (await page.$('.src-note')) === null,
+      'berita: ringkasan jumlah menyebut dua sumber dan tanpa catatan gagal',
+      String(await text(page, '.src-count'))
+    )
+    await sehat(page, 'berita/semua')
+    await axe(page, 'berita/semua/desktop')
+
+    // Pemilih sumber: tombol dengan aria-pressed, tersimpan di ?sumber=.
+    const tekan = () =>
+      page.$$eval('.pick button', bs =>
+        bs.map(b => `${b.textContent.trim()}=${b.getAttribute('aria-pressed')}`)
+      )
+    check(
+      (await tekan()).join('|') === 'Semua=true|Media Center=false|JDIH=false',
+      'berita: pemilih sumber Semua aktif secara bawaan (aria-pressed)',
+      (await tekan()).join('|')
+    )
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.pick button')]
+        .find(b => b.textContent.trim() === 'JDIH')
+        .click()
+    )
+    await page.waitForFunction(() => location.search === '?sumber=jdih', {
+      timeout: 5000
+    })
+    await page.waitForFunction(
+      () =>
+        [...document.querySelectorAll('.posts .post .badge')].every(
+          b => b.textContent.trim() === 'JDIH'
+        ),
+      { timeout: 8000 }
+    )
+    check(
+      (await tekan()).join('|') ===
+        'Semua=false|Media Center=false|JDIH=true' &&
+        /berita dari JDIH/.test(String(await text(page, '.src-count'))) &&
+        (await page.$('.topics')) === null,
+      'berita/JDIH: hanya berita JDIH, topik Media Center disembunyikan, jumlah diumumkan',
+      String(await text(page, '.src-count'))
+    )
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.pick button')]
+        .find(b => b.textContent.trim() === 'Media Center')
+        .click()
+    )
+    await page.waitForFunction(() => location.search === '?sumber=mc', {
+      timeout: 5000
+    })
+    await page.waitForFunction(
+      () => {
+        const b = [...document.querySelectorAll('.posts .post .badge')]
+        return (
+          b.length > 0 && b.every(x => x.textContent.trim() === 'Media Center')
+        )
+      },
+      { timeout: 8000 }
+    )
+    check(
+      (await page.$('.topics')) !== null,
+      'berita/Media Center: baris Topik tampil hanya untuk sumber ini'
+    )
+    await axe(page, 'berita/mc/desktop')
+    await go(page, '/berita?sumber=ngawur')
+    check(
+      (await tekan()).join('|') === 'Semua=true|Media Center=false|JDIH=false',
+      'berita: ?sumber tidak dikenal jatuh ke Semua'
+    )
+
+    // Beranda: satu berita terbaru lintas sumber (JDIH 2026-11-18 mengalahkan MC 2026-11-17).
+    await go(page, '/')
+    await page.waitForSelector('.newsstrip .clamp', { timeout: 10000 })
+    check(
+      /Sosialisasi JDIH/.test(String(await text(page, '.newsstrip .clamp'))) &&
+        (await page.$eval('.newsstrip', a => a.getAttribute('href'))) ===
+          '/berita',
+      'beranda: pita berita menampilkan yang terbaru lintas sumber dan menuju /berita',
+      String(await text(page, '.newsstrip'))
+    )
+    await page.close()
+  })
+
+  await section('berita: detail berita JDIH, pembersih HTML, 404', async () => {
+    const page = await openPage(DESKTOP)
+    await pasangPencegat(page, { mc: 'ok' })
+    await go(page, '/berita/11')
+    check(
+      (await page.$$eval('h1', e => e.length)) === 1 &&
+        String(await text(page, 'h1')).startsWith(
+          'Sosialisasi JDIH bagi Perangkat Daerah'
+        ),
+      'berita/detail: tepat satu <h1> berisi judul berita'
+    )
+    check(
+      /JDIH/.test(String(await text(page, '.src-l .badge'))) &&
+        (await page.$eval('.news-meta time', t =>
+          t.getAttribute('datetime')
+        )) === '2026-11-18',
+      'berita/detail: label sumber JDIH dan tanggal dalam <time>'
+    )
+    const struktur = await page.evaluate(() => {
+      const b = document.querySelector('.news-body')
+      return {
+        h2: [...b.querySelectorAll('h2')].map(e => e.textContent.trim()),
+        li: b.querySelectorAll('li').length
+      }
+    })
+    check(
+      struktur.h2.includes('Materi sosialisasi') && struktur.li === 3,
+      'berita/detail: isi HTML terbaca (subjudul dan daftar)',
+      JSON.stringify(struktur)
+    )
+    await page
+      .waitForFunction(
+        () => {
+          const i = document.querySelector('.news-art figure img')
+          return i && i.complete && i.naturalWidth > 0
+        },
+        { timeout: 10000 }
+      )
+      .catch(() => {})
+    check(
+      await page.$eval('.news-art figure img', i => i.naturalWidth > 0),
+      'berita/detail: gambar berita tampil dari rute /berita/:id/gambar'
+    )
+    const tautan = await page.$$eval('.news-body a', as =>
+      as.map(a => ({ href: a.getAttribute('href'), t: a.target, rel: a.rel }))
+    )
+    check(
+      tautan.every(
+        a =>
+          !/^javascript:/i.test(a.href ?? '') &&
+          (!a.t || /noopener/.test(a.rel))
+      ),
+      'berita/detail: tautan di isi tanpa javascript: dan rel aman bila tab baru',
+      JSON.stringify(tautan)
+    )
+    await sehat(page, 'berita/detail')
+    await axe(page, 'berita/detail/desktop')
+    await go(page, '/berita/12')
+    check(
+      (await page.$('.news-art figure')) === null,
+      'berita/detail: berita tanpa gambar tidak menampilkan figur kosong'
+    )
+    await axe(page, 'berita/detail-tanpa-gambar/desktop')
+
+    // Isi berbahaya dari backend: server membersihkan, klien membersihkan lagi.
+    // Pengamat mutasi mencatat setiap simpul HIDUP yang pernah membawa atribut event.
+    await page.evaluateOnNewDocument(() => {
+      window.__hidup = []
+      new MutationObserver(ms => {
+        for (const m of ms)
+          for (const n of m.addedNodes)
+            if (
+              n.nodeType === 1 &&
+              (n.matches('[onerror], [onload], [onclick]') ||
+                n.querySelector('[onerror], [onload], [onclick]'))
+            )
+              window.__hidup.push(n.outerHTML.slice(0, 120))
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await go(page, '/berita/13')
+    const xss = await page.evaluate(() => {
+      const b = document.querySelector('.news-body')
+      return {
+        flag: window.__xss ?? null,
+        bahaya: b.querySelectorAll('script, iframe, img[onerror], [onerror]')
+          .length,
+        js: [...b.querySelectorAll('a')].filter(a =>
+          /^javascript:/i.test(a.getAttribute('href') ?? '')
+        ).length
+      }
+    })
+    check(
+      xss.flag === null && xss.bahaya === 0 && xss.js === 0,
+      'berita/xss: skrip, iframe, onerror, dan tautan javascript: dibuang; tidak berjalan',
+      JSON.stringify(xss)
+    )
+    const hidup = await page.evaluate(() => window.__hidup)
+    check(
+      hidup.length === 0,
+      'berita/xss: tidak pernah ada simpul DOM hidup dengan atribut event',
+      hidup.join(' | ')
+    )
+    // DOMPurify mengurai isi lewat DOMParser; Chrome melaporkan atribut on* di dokumen inert itu
+    // sebagai script-src-attr walau tidak ada yang berjalan (DOMParser polos pun begitu). Pelanggaran
+    // CSP jenis lain tetap dianggap galat.
+    const csp13 = await page.evaluate(() => window.__csp)
+    check(
+      csp13.every(v => v.startsWith('script-src-attr ')),
+      'berita/xss: tanpa pelanggaran CSP selain laporan parser inert (script-src-attr)',
+      csp13.join(' | ')
+    )
+
+    await go(page, '/berita/999999')
+    check(
+      /Berita tidak ditemukan/.test(String(await text(page, 'h1'))) &&
+        (await page.$('a.btn-tonal[href="/berita"]')) !== null,
+      'berita/404: berita tak ada menampilkan "Berita tidak ditemukan" dengan tautan kembali'
+    )
+    await axe(page, 'berita/404/desktop')
+    await go(page, '/berita/abc')
+    check(
+      !/Berita tidak ditemukan/.test(String(await text(page, 'h1'))) &&
+        new URL(page.url()).pathname === '/berita/abc',
+      'berita: id bukan angka tidak cocok rute detail (halaman 404 umum)'
+    )
+    await page.close()
+  })
+
+  await section('berita: sumber gagal sebagian dan seluruhnya', async () => {
+    // Media Center gagal: berita JDIH tetap tampil dengan catatan.
+    const a = await openPage(PHONE)
+    await pasangPencegat(a, { mc: 'gagal' })
+    await go(a, '/berita')
+    await a.waitForSelector('.posts .post', { timeout: 15000 })
+    check(
+      /Berita dari Media Center belum dapat dimuat\. Yang tampil hanya berita JDIH\./.test(
+        String(await text(a, '.src-note'))
+      ) &&
+        (await a.$eval('.src-note', e => e.getAttribute('role'))) === 'status',
+      'berita/MC-gagal: catatan menyebut Media Center gagal; berita JDIH tetap tampil (role=status)',
+      String(await text(a, '.src-note'))
+    )
+    check(
+      (await a.$$eval('.posts .post .badge', b =>
+        b.every(x => x.textContent.trim() === 'JDIH')
+      )) && /satu sumber/.test(String(await text(a, '.src-count'))),
+      'berita/MC-gagal: hanya kartu JDIH, jumlah menyebut satu sumber'
+    )
+    await axe(a, 'berita/MC-gagal/ponsel')
+    a.opsi.mc = 'ok'
+    await a.click('.src-note .btn')
+    await a.waitForFunction(() => !document.querySelector('.src-note'), {
+      timeout: 10000
+    })
+    check(
+      (await a.$$eval('.posts .post .badge', b =>
+        b.some(x => x.textContent.trim() === 'Media Center')
+      )) === true,
+      'berita/MC-gagal: Coba lagi memulihkan berita Media Center dan menghapus catatan'
+    )
+    await a.close()
+
+    // JDIH gagal: Media Center tetap tampil dengan catatan.
+    const b = await openPage(PHONE)
+    await pasangPencegat(b, { mc: 'ok', jdih: 'gagal' })
+    await go(b, '/berita')
+    await b.waitForSelector('.posts .post', { timeout: 15000 })
+    check(
+      /Berita dari JDIH belum dapat dimuat\. Yang tampil hanya berita Media Center\./.test(
+        String(await text(b, '.src-note'))
+      ),
+      'berita/JDIH-gagal: catatan menyebut JDIH gagal; berita Media Center tetap tampil',
+      String(await text(b, '.src-note'))
+    )
+    // Beranda: kegagalan satu sumber tidak mengubah pita (tanpa catatan, tanpa galat).
+    await go(b, '/')
+    await b.waitForSelector('.newsstrip .clamp', { timeout: 10000 })
+    check(
+      /MC dua/.test(String(await text(b, '.newsstrip .clamp'))),
+      'beranda/JDIH-gagal: pita berita memakai berita Media Center terbaru'
+    )
+    await b.close()
+
+    // Keduanya gagal: galat satu halaman dengan Coba lagi dan tautan ke Media Center.
+    const c = await openPage(PHONE)
+    await pasangPencegat(c, { mc: 'gagal', jdih: 'gagal' })
+    await go(c, '/berita')
+    await c.waitForSelector('[role="alert"]', { timeout: 15000 })
+    check(
+      (await c.$('.posts .post')) === null &&
+        (await c.$('a.btn-outline[href^="https://mediacenter."]')) !== null,
+      'berita/keduanya-gagal: tampil galat dengan "Buka Media Center", tanpa kartu'
+    )
+    await axe(c, 'berita/keduanya-gagal/ponsel')
+    await c.close()
+  })
+
+  await section('berita/ponsel dan tablet: tata letak dan axe', async () => {
+    for (const [nama, vp] of [
+      ['ponsel', PHONE],
+      ['tablet', TABLET]
+    ]) {
+      const page = await openPage(vp)
+      await pasangPencegat(page, { mc: 'ok' })
+      await go(page, '/berita')
+      await page.waitForSelector('.posts .post', { timeout: 15000 })
+      await sehat(page, `berita/${nama}`)
+      await axe(page, `berita/${nama}`)
+      const kecil = await page.$$eval('.pick button', els =>
+        els
+          .map(e => e.getBoundingClientRect())
+          .filter(r => r.height < 44)
+          .map(r => Math.round(r.height))
+      )
+      check(
+        kecil.length === 0,
+        `berita/${nama}: tombol pemilih sumber berukuran ketuk >= 44 px`,
+        kecil.join(',')
+      )
+      await go(page, '/berita/11')
+      await sehat(page, `berita/detail/${nama}`)
+      await axe(page, `berita/detail/${nama}`)
+      await page.close()
+    }
+  })
 } finally {
   await browser.close()
 }

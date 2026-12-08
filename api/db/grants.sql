@@ -22,6 +22,7 @@ GRANT SELECT ON `{{DB}}`.`pengarang`         TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`tipe_pengarang`    TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`jenis_pengarang`   TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`document_type`     TO '{{USER}}'@'{{HOST}}';
+GRANT SELECT ON `{{DB}}`.`berita`            TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`frontend_config`   TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`hit_counter`       TO '{{USER}}'@'{{HOST}}';
 GRANT SELECT ON `{{DB}}`.`download_counter`  TO '{{USER}}'@'{{HOST}}';

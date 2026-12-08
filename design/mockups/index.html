@@ -14,7 +14,7 @@
 <div class="gal-h">
 <div>
 <h1>Mockup JDIH DPRD Kota Singkawang</h1>
-<p style="margin-top:4px;color:var(--ink-2);max-width:62ch">Arah visual: standar kategori, dikerjakan serapi mungkin. Mockup awal disetujui 2026-11-20 dan sudah menjadi kode. Perubahan susulan (menu <b>Profil</b>, Kebijakan Privasi, Kebijakan Cookie; bagian 6, dan <b>widget aksesibilitas</b>; bagian 7, <b>pratinjau dokumen</b>; bagian 8, serta <b>WhatsApp dan Asisten AI</b>; bagian 9) <b>disetujui 2026-11-27</b> dan sudah dikodekan. Perubahan terbaru, <b>widget Survei layanan</b> (bagian 10, tombol di atas Asisten AI), <b>menunggu persetujuan Anda</b> dan belum dikodekan.</p>
+<p style="margin-top:4px;color:var(--ink-2);max-width:62ch">Arah visual: standar kategori, dikerjakan serapi mungkin. Mockup awal disetujui 2026-11-20 dan sudah menjadi kode. Perubahan susulan (menu <b>Profil</b>, Kebijakan Privasi, Kebijakan Cookie; bagian 6, dan <b>widget aksesibilitas</b>; bagian 7, <b>pratinjau dokumen</b>; bagian 8, serta <b>WhatsApp dan Asisten AI</b>; bagian 9) <b>disetujui 2026-11-27</b> dan sudah dikodekan, begitu pula <b>widget Survei layanan</b> (bagian 10, v2.0.2). Perubahan terbaru, menu <b>SKM</b> (Survei Kepuasan Masyarakat per tahun; bagian 11) dan <b>Berita gabungan</b> (Media Center + berita JDIH; bagian 12), <b>disetujui 2026-12-08</b> dan sudah dikodekan.</p>
 </div>
 <button class="btn btn-outline" type="button" data-theme-toggle>Ganti tema terang/gelap</button>
 </div>
@@ -71,7 +71,7 @@
 
 <section class="card tile" aria-labelledby="t4">
 <h2 id="t4">4. Berita (Media Center)</h2>
-<ul><li>Topik disaring dari satu variabel <code>.env</code> dan ditampilkan apa adanya. Artikel dibuka di situs asal.</li></ul>
+<ul><li>Topik disaring dari satu variabel <code>.env</code> dan ditampilkan apa adanya. Artikel dibuka di situs asal.</li><li><b>Diperbarui (disetujui 2026-12-08, sudah dikodekan; bagian 12):</b> halaman ini dan Beranda kini menampilkan berita Media Center bersama berita JDIH, dengan label sumber dan pilihan sumber. Tangkapan di bawah sudah diambil ulang.</li></ul>
 <div class="shots">
 <a href="png/berita-360.png"><img src="png/berita-360-fold.png" alt="Daftar berita di ponsel" loading="lazy"><span>Ponsel 360</span></a>
 <a href="png/berita-1280.png"><img src="png/berita-1280-fold.png" alt="Daftar berita di desktop" loading="lazy"><span>Desktop 1280</span></a>
@@ -160,7 +160,7 @@
 <section class="card tile" aria-labelledby="t10">
 <h2 id="t10">9. WhatsApp dan Asisten AI <span class="badge sample">Disetujui 2026-11-27, sudah dikodekan</span></h2>
 <ul>
-<li><b>Diperbarui 2026-11-30 (menunggu persetujuan, bagian 10):</b> tombol Survei ditambahkan di atas Asisten. Jumlah tombol kini mengikuti butir yang aktif, jadi uraian "dua tombol", "menu dua pilihan", dan "tanpa Asisten = hanya WhatsApp" di bawah menjadi "tiga" dan "Survei + WhatsApp" bila Survei aktif. Tangkapan bertanda "fab", "chat", dan "tanpa-asisten" sudah diambil ulang dengan Survei.</li>
+<li><b>Diperbarui 2026-11-30 (bagian 10, sudah dikodekan di v2.0.2):</b> tombol Survei ditambahkan di atas Asisten. Jumlah tombol kini mengikuti butir yang aktif, jadi uraian "dua tombol", "menu dua pilihan", dan "tanpa Asisten = hanya WhatsApp" di bawah menjadi "tiga" dan "Survei + WhatsApp" bila Survei aktif. Tangkapan bertanda "fab", "chat", dan "tanpa-asisten" sudah diambil ulang dengan Survei.</li>
 <li><b>Desktop (1024 px ke atas): dua tombol bulat 52 px</b> di pojok kanan bawah, Asisten AI di atas dan WhatsApp di bawahnya. Label tampil saat hover dan fokus; footer diberi ruang agar tombol tidak menimpa bilah hukum.</li>
 <li><b>Ponsel dan tablet (di bawah 1024 px): satu tombol</b> yang membuka <b>menu dua pilihan</b> (Tanya Asisten JDIH, Chat WhatsApp; baris 56 px). Esc menutup dan fokus kembali ke tombol; menu terbuka ke atas jadi tidak menimpa tab bawah (ponsel) maupun rail kiri (tablet). Di ponsel tombol menyingkir saat halaman digulir ke bawah.</li>
 <li><b>Keadaan produksi awal: Asisten kosong.</b> Selama <code>JDIH_ASISTEN_URL</code> kosong, tombol Asisten, panel, dan menu tidak ada. Yang tersisa hanya tombol WhatsApp: di desktop satu tombol, di bawah 1024 px tombol itu langsung membuka WhatsApp tanpa menu. Tampilan "dua tombol dan menu" di atas adalah keadaan setelah backend siap.</li>
@@ -194,7 +194,7 @@
 </section>
 
 <section class="card tile" aria-labelledby="t11">
-<h2 id="t11">10. Survei layanan <span class="badge sample">Baru, menunggu persetujuan</span></h2>
+<h2 id="t11">10. Survei layanan <span class="badge sample">Sudah dikodekan (v2.0.2)</span></h2>
 <ul>
 <li><b>Tombol paling atas</b> di tumpukan kanan bawah: Survei, lalu Asisten AI, lalu WhatsApp (permintaan Anda: survei di atas Asisten). Bulat 52 px, <b>garis biru di atas permukaan</b> (bukan isian) agar berbeda dari Asisten (biru penuh) dan WhatsApp (hijau); ikon papan klip dengan centang; label "Isi survei layanan" tampil saat hover dan fokus. Tidak ada warna baru di luar token.</li>
 <li><b>Jumlah tombol mengikuti butir yang aktif</b> (<code>JDIH_SURVEI_URL</code>, <code>JDIH_ASISTEN_URL</code>, <code>JDIH_WHATSAPP</code>; kosong = butirnya tidak dirender sama sekali). Tiga butir: tiga tombol bertumpuk di 1024 px ke atas, satu pemicu dengan menu tiga baris di bawahnya. Dua butir: dua tombol atau menu dua baris. Satu butir: satu tombol bulat yang langsung bekerja. <b>Keadaan awal produksi yang realistis adalah hanya tombol Survei</b>, karena nomor WhatsApp dan backend Asisten belum ada.</li>
@@ -220,8 +220,68 @@
 <div class="go"><a class="btn btn-tonal" href="beranda.html?survei=siap">Coba panel Survei</a><a class="btn btn-outline" href="beranda.html?survei=galat">Keadaan gagal</a><a class="btn btn-outline" href="beranda.html?fabmenu=open">Menu tiga baris (lebar &lt; 1024 px)</a><a class="btn btn-outline" href="beranda-tanpa-asisten.html">Tanpa Asisten</a><a class="btn btn-outline" href="beranda-survei-saja.html?survei=siap">Hanya Survei</a></div>
 </section>
 
+<section class="card tile" aria-labelledby="t12">
+<h2 id="t12">11. Survei Kepuasan Masyarakat (SKM) <span class="badge sample">Disetujui 2026-12-08, sudah dikodekan</span></h2>
+<ul>
+<li><b>Menu:</b> item "SKM" di menu atas desktop (1024 px ke atas, setelah Statistik). Di ponsel dan tablet lewat grup baru <b>Layanan</b> di hub Profil (baris "Survei Kepuasan Masyarakat"); tab bawah tetap lima dan tab Profil menyala di halaman SKM. Tautan juga ada di footer, kolom Profil. Tujuh item menu atas masih muat di 1024 px tanpa luapan; jarak antaritem dirapatkan sedikit (angka di README).</li>
+<li><b>Halaman <code>/skm/:tahun</code>:</b> pemilih tahun berupa tautan (terbaru paling kiri, tahun aktif bertanda centang dan <code>aria-current</code>); bila satu tahun punya lebih dari satu laporan (Semester I dan II) muncul pemilih periode. Lalu judul laporan, tanggal terbit, ubin <b>Nilai IKM</b> dan <b>Mutu pelayanan</b>, tombol <b>Unduh PDF</b>, ringkasan hasil (teks), infografis, dan pratinjau PDF memakai komponen pratinjau yang sudah ada.</li>
+<li><b>Infografis</b> adalah gambar dengan teks alternatif dan tautan "Buka gambar ukuran penuh"; bila gagal dimuat tampil pesan dengan tombol Coba lagi (pola Struktur Organisasi). Tanpa lampiran gambar, bagian Infografis tidak tampil sama sekali.</li>
+<li><b>Sumber data (rencana):</b> artikel hukum berjenis "Indeks Kepuasan Masyarakat" (contoh nyata: dokumen 10, Semester I 2026), satu laporan per semester, PDF sebagai lampiran. Ubin angka dibaca dari dua baris awal isian Abstrak (<code>Nilai IKM: 84,52</code> dan <code>Mutu: B (Baik)</code>); bila tidak ada, hanya teks ringkasan yang tampil.</li>
+<li><b>Keadaan:</b> memuat, gagal (Coba lagi), tahun tanpa data (alamat tahun yang tidak ada), hanya satu tahun (tanpa pemilih), dua laporan dalam satu tahun, laporan tanpa infografis, laporan tanpa angka IKM, infografis gagal dimuat.</li>
+<li><b>Semua angka, tanggal, dan infografis adalah contoh</b> (infografis digambar dengan SVG dan berlabel "CONTOH"; lencana "Data contoh" di judul laporan).</li>
+</ul>
+<div class="shots">
+<a href="png/skm-1280.png"><img src="png/skm-1280-fold.png" alt="Halaman SKM tahun 2026 di desktop: pemilih tahun, ubin nilai IKM dan mutu, ringkasan, dan tombol unduh" loading="lazy"><span>Desktop 1280</span></a>
+<a href="png/skm-1280-gelap.png"><img src="png/skm-1280-gelap.png" alt="Halaman SKM di desktop mode gelap" loading="lazy"><span>Desktop · gelap</span></a>
+<a href="png/skm-1024-fold.png"><img src="png/skm-1024-fold.png" alt="Halaman SKM di lebar 1024 piksel dengan tujuh item menu atas" loading="lazy"><span>Menu atas · 1024</span></a>
+<a href="png/skm-1280-penampil.png"><img src="png/skm-1280-penampil.png" alt="Penampil pratinjau PDF laporan SKM terbuka di desktop" loading="lazy"><span>Pratinjau · 1280</span></a>
+<a href="png/skm-768.png"><img src="png/skm-768.png" alt="Halaman SKM di tablet 768 piksel dengan rail navigasi" loading="lazy"><span>Tablet 768</span></a>
+<a href="png/skm-360.png"><img src="png/skm-360-fold.png" alt="Halaman SKM di ponsel 360 piksel, layar pertama" loading="lazy"><span>Ponsel 360</span></a>
+<a href="png/skm-360-gelap.png"><img src="png/skm-360-gelap.png" alt="Halaman SKM di ponsel mode gelap" loading="lazy"><span>Ponsel · gelap</span></a>
+<a href="png/skm-2025-1280.png"><img src="png/skm-2025-1280.png" alt="SKM tahun 2025 di desktop dengan pemilih periode Semester II dan Semester I" loading="lazy"><span>2025 · dua periode</span></a>
+<a href="png/skm-2025-s1-1280.png"><img src="png/skm-2025-s1-1280.png" alt="SKM Semester I tahun 2025 di desktop" loading="lazy"><span>2025 · Semester I</span></a>
+<a href="png/skm-2025-360.png"><img src="png/skm-2025-360.png" alt="SKM tahun 2025 di ponsel dengan pemilih tahun dan periode" loading="lazy"><span>2025 · ponsel</span></a>
+<a href="png/skm-2025-768-gelap.png"><img src="png/skm-2025-768-gelap.png" alt="SKM tahun 2025 di tablet mode gelap" loading="lazy"><span>2025 · tablet gelap</span></a>
+<a href="png/skm-keadaan-360.png"><img src="png/skm-keadaan-360.png" alt="Kumpulan keadaan halaman SKM di ukuran ponsel" loading="lazy"><span>Keadaan · ponsel</span></a>
+<a href="png/skm-keadaan-1280.png"><img src="png/skm-keadaan-1280.png" alt="Kumpulan keadaan halaman SKM: memuat, gagal, tahun tanpa data, satu tahun, dua laporan, tanpa infografis, tanpa angka, infografis gagal" loading="lazy"><span>Keadaan · 1280</span></a>
+<a href="png/profil-menu-360.png"><img src="png/profil-menu-360-fold.png" alt="Hub Profil di ponsel dengan grup Layanan berisi Survei Kepuasan Masyarakat" loading="lazy"><span>Profil › Layanan · 360</span></a>
+<a href="png/profil-menu-768.png"><img src="png/profil-menu-768.png" alt="Hub Profil di tablet dengan grup Layanan" loading="lazy"><span>Profil › Layanan · 768</span></a>
+</div>
+<div class="go"><a class="btn btn-tonal" href="skm.html">Buka halaman (2026)</a><a class="btn btn-outline" href="skm-2025.html">2025, dua periode</a><a class="btn btn-outline" href="skm-2025-s1.html">2025, Semester I</a><a class="btn btn-outline" href="skm-keadaan.html">Semua keadaan</a><a class="btn btn-outline" href="profil-menu.html">Hub Profil</a></div>
+</section>
+
+<section class="card tile" aria-labelledby="t13">
+<h2 id="t13">12. Berita gabungan (Media Center + JDIH) <span class="badge sample">Disetujui 2026-12-08, sudah dikodekan</span></h2>
+<ul>
+<li><b>Dua sumber, satu daftar</b> di Beranda dan halaman Berita, terbaru lebih dulu. Setiap kartu memuat <b>label sumber berupa teks</b> ("Media Center" atau "JDIH", bukan hanya warna). Berita JDIH tanpa gambar tetap rapi (kartu teks saja).</li>
+<li><b>Cara membuka:</b> berita Media Center tetap tautan keluar (tab baru, ikon tautan luar); berita JDIH membuka <b>halaman detail di dalam aplikasi</b> (<code>/berita/:id</code>), dengan tautan kembali ke daftar.</li>
+<li><b>Halaman Berita</b> punya pilihan sumber <b>Semua / Media Center / JDIH</b> (tombol bertanda <code>aria-pressed</code>; di aplikasi berupa tautan <code>?sumber=</code>). Baris "Topik" hanya relevan untuk Media Center dan disembunyikan pada pilihan JDIH. Beranda menampilkan gabungan terbaru tanpa pilihan.</li>
+<li><b>Keadaan:</b> Media Center gagal (berita JDIH tetap tampil, dengan catatan dan Coba lagi), JDIH gagal (kebalikannya), keduanya gagal (galat, Coba lagi, Buka Media Center), kosong, pilihan JDIH tanpa berita (Lihat semua sumber), memuat. Satu sumber gagal tidak mematikan yang lain.</li>
+<li><b>Berita JDIH di mockup adalah contoh</b> (lencana "Berita contoh", foto digambar dan berlabel "FOTO CONTOH"); berita Media Center nyata. Isi berita JDIH dari editor akan dibersihkan sebelum tampil (paragraf, judul, daftar, tautan); gambar sisip dan gaya tidak diteruskan.</li>
+<li>Tidak ada deduplikasi antarsumber dan tidak ada tag "SKM": berita yang membahas hasil survei hanya menautkan ke menu SKM.</li>
+</ul>
+<div class="shots">
+<a href="png/berita-1280.png"><img src="png/berita-1280-fold.png" alt="Halaman Berita di desktop dengan pilihan sumber dan kartu berlabel Media Center atau JDIH" loading="lazy"><span>Berita · 1280</span></a>
+<a href="png/berita-1280-gelap.png"><img src="png/berita-1280-gelap.png" alt="Halaman Berita di desktop mode gelap" loading="lazy"><span>Berita · gelap</span></a>
+<a href="png/berita-1280-jdih.png"><img src="png/berita-1280-jdih.png" alt="Halaman Berita dengan pilihan JDIH: dua berita JDIH" loading="lazy"><span>Pilihan JDIH · 1280</span></a>
+<a href="png/berita-768.png"><img src="png/berita-768.png" alt="Halaman Berita di tablet dengan dua kolom kartu" loading="lazy"><span>Berita · tablet 768</span></a>
+<a href="png/berita-360.png"><img src="png/berita-360-fold.png" alt="Halaman Berita di ponsel dengan pilihan sumber" loading="lazy"><span>Berita · ponsel 360</span></a>
+<a href="png/berita-360-gelap.png"><img src="png/berita-360-gelap.png" alt="Halaman Berita di ponsel mode gelap" loading="lazy"><span>Berita · ponsel gelap</span></a>
+<a href="png/berita-360-jdih.png"><img src="png/berita-360-jdih.png" alt="Pilihan JDIH di ponsel" loading="lazy"><span>Pilihan JDIH · 360</span></a>
+<a href="png/berita-detail-1280.png"><img src="png/berita-detail-1280.png" alt="Detail berita JDIH di desktop dengan foto, isi, dan tautan ke menu SKM" loading="lazy"><span>Detail · 1280</span></a>
+<a href="png/berita-detail-1280-gelap.png"><img src="png/berita-detail-1280-gelap.png" alt="Detail berita JDIH di desktop mode gelap" loading="lazy"><span>Detail · gelap</span></a>
+<a href="png/berita-detail-768.png"><img src="png/berita-detail-768.png" alt="Detail berita JDIH di tablet" loading="lazy"><span>Detail · tablet 768</span></a>
+<a href="png/berita-detail-360.png"><img src="png/berita-detail-360.png" alt="Detail berita JDIH di ponsel" loading="lazy"><span>Detail · ponsel 360</span></a>
+<a href="png/berita-detail-tanpa-gambar-360.png"><img src="png/berita-detail-tanpa-gambar-360.png" alt="Detail berita JDIH tanpa gambar di ponsel" loading="lazy"><span>Detail tanpa gambar</span></a>
+<a href="png/berita-keadaan-360.png"><img src="png/berita-keadaan-360.png" alt="Keadaan halaman Berita di ukuran ponsel" loading="lazy"><span>Keadaan · ponsel</span></a>
+<a href="png/berita-keadaan-1280.png"><img src="png/berita-keadaan-1280.png" alt="Keadaan halaman Berita: satu sumber gagal, kedua gagal, kosong, pilihan JDIH tanpa berita, memuat" loading="lazy"><span>Keadaan · 1280</span></a>
+<a href="png/beranda-1280.png"><img src="png/beranda-1280.png" alt="Beranda di desktop dengan bagian Berita terbaru berisi satu berita JDIH dan dua berita Media Center" loading="lazy"><span>Beranda gabungan</span></a>
+</div>
+<div class="go"><a class="btn btn-tonal" href="berita.html">Buka halaman Berita</a><a class="btn btn-outline" href="berita-detail.html">Detail berita JDIH</a><a class="btn btn-outline" href="berita-detail-tanpa-gambar.html">Detail tanpa gambar</a><a class="btn btn-outline" href="berita-keadaan.html">Semua keadaan</a></div>
+</section>
+
 <section class="card tile" aria-labelledby="t7">
-<h2 id="t7">11. Keadaan dan izin notifikasi</h2>
+<h2 id="t7">13. Keadaan dan izin notifikasi</h2>
 <ul><li>Hasil kosong, gagal memuat, tanpa koneksi, memuat, 404, penjelasan izin notifikasi Android, dan contoh notifikasi sistem.</li></ul>
 <div class="shots">
 <a href="png/keadaan-1280.png"><img src="png/keadaan-1280.png" alt="Kumpulan keadaan dan izin notifikasi" loading="lazy"><span>Semua keadaan</span></a>
@@ -255,7 +315,9 @@
 <li><b>Widget aksesibilitas.</b> Disetujui atau perlu revisi? Dua hal untuk dipertimbangkan: (a) tanpa aturan tertulis, targetnya WCAG 2.2 (minimum Level A, saran AA) tanpa klaim kepatuhan terhadap aturan tertentu; daftar fitur diambil dari WCAG dan permintaan pemeriksa, tanpa pembaca teks; (b) di bawah 1024 px tidak ada tombol melayang, sehingga pemeriksa yang membuka situs di ponsel akan menemukannya di Profil › Tampilan, bukan sebagai tombol mengambang.</li>
 <li><b>Pratinjau dokumen.</b> Disetujui atau perlu revisi? Mockup: desktop (1024 px ke atas) otomatis saat seksi terlihat; ponsel dan tablet kartu dengan ketukan (tablet mengikuti ponsel: asumsi saya, mudah diubah bila tablet ingin inline). Ambang ukuran berkas 25 MB adalah nilai awal.</li>
 <li><b>WhatsApp dan Asisten AI.</b> Nomor WhatsApp (diisi lewat <code>.env</code>) dan backend chatbot belum ada. Selama backend kosong, tombol Asisten tidak tampil (keadaan "tanpa Asisten"). Satu tombol di bawah 1024 px dan tombol di desktop tetap menutupi sisi kanan konten pada posisi gulir tertentu (di ponsel menyingkir saat menggulir ke bawah); angka ukurnya ada di README. Pertanyaan ke asisten dicatat oleh agent-jdih, jadi masa simpan dan lokasi pemrosesan perlu dari instansi.</li>
-<li><b>Survei layanan (bagian 10).</b> Disetujui atau perlu revisi? Hal yang perlu keputusan Anda: (a) <b>hanya web</b>, tidak di Android, karena SPBE menolak permintaan dari <code>https://localhost</code>; (b) bingkai <b>baru dimuat saat panel dibuka</b> dan panel memberi tahu bahwa server SPBE melihat alamat IP (tanpa langkah persetujuan tambahan); (c) tombol berupa garis biru agar berbeda dari Asisten dan WhatsApp; (d) mengizinkan <code>frame-src https://surveidigital.spbe.go.id</code> pada CSP berarti satu pihak ketiga baru; (e) isi naskah Kebijakan Privasi dan Cookie tentang survei perlu ditinjau instansi.</li>
+<li><b>Survei layanan (bagian 10, sudah dikodekan di v2.0.2).</b> Catatan yang tetap berlaku: (a) <b>hanya web</b>, tidak di Android, karena SPBE menolak permintaan dari <code>https://localhost</code>; (b) bingkai <b>baru dimuat saat panel dibuka</b> dan panel memberi tahu bahwa server SPBE melihat alamat IP (tanpa langkah persetujuan tambahan); (c) tombol berupa garis biru agar berbeda dari Asisten dan WhatsApp; (d) mengizinkan <code>frame-src https://surveidigital.spbe.go.id</code> pada CSP berarti satu pihak ketiga baru; (e) isi naskah Kebijakan Privasi dan Cookie tentang survei perlu ditinjau instansi.</li>
+<li><b>Menu SKM (bagian 11, disetujui 2026-12-08, sudah dikodekan).</b> Keputusan yang berlaku: (a) item "SKM" di menu atas desktop dan baris di grup "Layanan" pada Profil untuk ponsel dan tablet, dengan tab bawah tetap lima; (b) laporan per <b>semester</b>, jadi satu tahun bisa punya dua laporan dan ada pemilih periode bila perlu; (c) ubin Nilai IKM dan Mutu dibaca dari dua baris awal isian Abstrak, sehingga pengunggah perlu menaatinya (bila tidak, ubin tidak tampil dan hanya teks ringkasan yang ada); (d) infografis berupa lampiran gambar (bukan SVG) di samping PDF; (e) siapa yang mengunggah laporan SKM.</li>
+<li><b>Berita gabungan (bagian 12, disetujui 2026-12-08, sudah dikodekan).</b> Keputusan yang berlaku: (a) berita JDIH dibuka di dalam aplikasi, berita Media Center tetap tautan keluar; (b) pilihan sumber hanya di halaman Berita, Beranda menampilkan gabungan terbaru; (c) hanya berita berstatus terbit yang tampil; (d) tanpa deduplikasi antarsumber; (e) siapa yang menulis berita JDIH, karena yang terlihat sekarang hanya satu contoh.</li>
 <li><b>Foto resmi untuk hero, serta alamat dan kontak footer.</b> Hero kini berlatar slider foto, tetapi ketiga fotonya hanya contoh dari Media Center (700 px). Produksi butuh foto gedung atau ruang paripurna berhak pakai, minimal 1920x1080. Agar tetap ringan di jaringan lambat, foto pertama dimuat langsung, dua lainnya menyusul, dan tiap foto diekspor sekitar 150 KB.</li>
 </ol>
 </section>

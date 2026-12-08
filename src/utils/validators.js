@@ -13,10 +13,25 @@ export const isValidId = v => typeof v === 'string' && /^\d{1,10}$/.test(v)
 export const isValidSlug = v =>
   typeof v === 'string' && /^[a-z0-9-]{1,120}$/.test(v)
 
+// Tahun laporan SKM pada alamat (/skm/:tahun): empat digit, 1900 sampai 2100.
+export const isValidTahun = v =>
+  typeof v === 'string' &&
+  /^\d{4}$/.test(v) &&
+  Number(v) >= 1900 &&
+  Number(v) <= 2100
+
+// Sumber berita pada halaman Berita (?sumber=): semua, Media Center, atau JDIH.
+export const SUMBER_BERITA = ['semua', 'mc', 'jdih']
+
 // Nilai kueri rute bisa berupa larik (parameter berulang): ambil yang pertama.
 export function firstValue(v) {
   const x = Array.isArray(v) ? v[0] : v
   return typeof x === 'string' ? x : ''
+}
+
+export function pickSumber(v) {
+  const s = firstValue(v)
+  return SUMBER_BERITA.includes(s) ? s : 'semua'
 }
 
 function cleanText(v, max) {

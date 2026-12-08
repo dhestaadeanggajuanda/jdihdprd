@@ -61,6 +61,35 @@ const routes = [
           title: 'Berita'
         }
       },
+      // Berita yang diterbitkan di backend JDIH dibuka di dalam aplikasi; berita Media
+      // Center tetap tautan keluar.
+      {
+        path: 'berita/:id(\\d{1,10})',
+        name: 'berita-detail',
+        component: () => import('@/pages/BeritaDetailPage.vue'),
+        meta: {
+          bar: 'back',
+          barTitle: 'Detail berita',
+          back: '/berita',
+          nav: 'berita',
+          title: 'Detail berita'
+        }
+      },
+      // Survei Kepuasan Masyarakat: laporan per tahun (?laporan=<id> memilih periode).
+      // Di ponsel/tablet dibuka dari grup "Layanan" di hub Profil, jadi tab Profil aktif.
+      {
+        path: 'skm/:tahun(\\d{4})?',
+        name: 'skm',
+        component: () => import('@/pages/SkmPage.vue'),
+        meta: {
+          bar: 'back',
+          barTitle: 'Kepuasan Masyarakat',
+          back: '/info',
+          nav: 'skm',
+          app: 'profil',
+          title: 'Survei Kepuasan Masyarakat'
+        }
+      },
       {
         path: 'statistik',
         name: 'statistik',

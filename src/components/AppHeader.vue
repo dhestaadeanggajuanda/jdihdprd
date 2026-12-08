@@ -32,12 +32,13 @@
           :to="item.to"
           :current="current === item.key"
         >
-          {{ item.label }}
+          {{ item.label
+          }}<span v-if="item.sr" class="sr"> ({{ item.sr }})</span>
         </NavLink>
       </nav>
 
       <div class="bar-actions">
-        <NavLink class="hdr-search" to="/dokumen">
+        <NavLink class="hdr-search" to="/dokumen" aria-label="Cari dokumen">
           <AppIcon name="search" size="sm" />
           <span>Cari dokumen</span>
         </NavLink>

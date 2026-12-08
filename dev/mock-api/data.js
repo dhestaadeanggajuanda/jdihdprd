@@ -542,3 +542,115 @@ export const PUU = [
   { kode: 'kajian-hukum', nama: 'Kajian Hukum' },
   { kode: 'lainnya', nama: 'Dokumen Lainnya' }
 ]
+
+// Survei Kepuasan Masyarakat (contoh; bukan hasil survei sungguhan). Bentuknya sama dengan
+// respons GET /skm/:tahun. Mencakup keadaan: satu laporan, dua laporan dalam satu tahun, laporan
+// tanpa infografis, dan laporan tanpa angka IKM/mutu atau periode. ID laporan adalah ID dokumen
+// (rute lampiran PDF), ID lampiran gambar dilayani /skm/:tahun/gambar/:lampiranId.
+export const SKM = [
+  {
+    tahun: 2026,
+    laporan: [
+      {
+        id: '9101',
+        judul: 'Indeks Kepuasan Masyarakat Semester I Tahun 2026',
+        periode: 'Semester I',
+        tanggal_terbit: '2026-07-14',
+        ikm: 84.52,
+        mutu: { huruf: 'B', keterangan: 'Baik' },
+        ringkasan: [
+          'Pada Semester I Tahun 2026, Indeks Kepuasan Masyarakat (IKM) layanan informasi hukum DPRD Kota Singkawang bernilai 84,52 dari 100 dengan mutu pelayanan B (Baik).',
+          'Survei diikuti 214 responden. Unsur dengan nilai tertinggi adalah biaya/tarif (88,00), disusul perilaku pelaksana (87,05). Unsur dengan nilai terendah adalah pengaduan dan saran (80,60), yang menjadi bahan perbaikan pada periode berikutnya.'
+        ],
+        pdf: { lampiran_id: '9101', nama: 'Laporan IKM Semester I 2026' },
+        gambar: { lampiran_id: '9201', nama: 'Infografis IKM Semester I 2026' }
+      }
+    ]
+  },
+  {
+    tahun: 2025,
+    laporan: [
+      {
+        id: '9102',
+        judul: 'Indeks Kepuasan Masyarakat Semester II Tahun 2025',
+        periode: 'Semester II',
+        tanggal_terbit: '2026-01-12',
+        ikm: 82.62,
+        mutu: { huruf: 'B', keterangan: 'Baik' },
+        ringkasan: [
+          'Pada Semester II Tahun 2025, IKM layanan informasi hukum bernilai 82,62 dari 100 dengan mutu pelayanan B (Baik).',
+          'Survei diikuti 187 responden.'
+        ],
+        pdf: { lampiran_id: '9102', nama: 'Laporan IKM Semester II 2025' },
+        gambar: { lampiran_id: '9202', nama: 'Infografis IKM Semester II 2025' }
+      },
+      {
+        // Tanpa infografis (bagian Infografis tidak tampil).
+        id: '9103',
+        judul: 'Indeks Kepuasan Masyarakat Semester I Tahun 2025',
+        periode: 'Semester I',
+        tanggal_terbit: '2025-07-10',
+        ikm: 79.93,
+        mutu: { huruf: 'C', keterangan: 'Kurang baik' },
+        ringkasan: ['Survei diikuti 176 responden.'],
+        pdf: { lampiran_id: '9103', nama: 'Laporan IKM Semester I 2025' },
+        gambar: null
+      }
+    ]
+  },
+  {
+    // Tanpa angka IKM/mutu, tanpa periode, tanpa infografis: hanya ringkasan dan PDF.
+    tahun: 2024,
+    laporan: [
+      {
+        id: '9104',
+        judul: 'Indeks Kepuasan Masyarakat Tahun 2024',
+        periode: null,
+        tanggal_terbit: '2025-01-20',
+        ikm: null,
+        mutu: null,
+        ringkasan: [
+          'Survei kepuasan layanan informasi hukum tahun 2024 diikuti 342 responden. Rincian nilai tiap unsur dimuat dalam laporan PDF.'
+        ],
+        pdf: { lampiran_id: '9104', nama: 'Laporan IKM Tahun 2024' },
+        gambar: null
+      }
+    ]
+  }
+]
+
+// Berita yang diterbitkan di backend JDIH (contoh). Bentuknya sama dengan GET /berita dan
+// /berita/:id. Berita 13 sengaja memuat HTML tidak aman: server sungguhan membersihkannya,
+// tetapi klien tidak mempercayai server dan membersihkannya lagi (uji pembersih klien).
+export const BERITA_JDIH = [
+  {
+    id: '11',
+    tanggal: '2026-11-18',
+    judul:
+      'Sosialisasi JDIH bagi Perangkat Daerah: Cara Mencari dan Mengunduh Produk Hukum',
+    ringkasan:
+      'Sekretariat DPRD Kota Singkawang memperkenalkan cara mencari, membaca, dan mengunduh produk hukum daerah lewat portal JDIH kepada perwakilan perangkat daerah.',
+    gambar: true,
+    isi_html:
+      '<p>Sekretariat DPRD Kota Singkawang mengadakan sosialisasi Jaringan Dokumentasi dan Informasi Hukum (JDIH) bagi perwakilan perangkat daerah. Peserta diperkenalkan pada cara mencari produk hukum menurut jenis, nomor, dan tahun, serta cara membaca status keberlakuannya.</p><p>Dalam sesi praktik, peserta mencoba pencarian dokumen, membuka pratinjau PDF, dan mengunduh salinan.</p><h2>Materi sosialisasi</h2><ul><li>Mencari peraturan dengan kata kunci, jenis, dan tahun.</li><li>Membaca status keberlakuan dan riwayat perubahan.</li><li>Mengunduh dan mengutip produk hukum.</li></ul><p>Hasil survei kepuasan layanan dapat dilihat pada menu <a href="https://jdih.dprd.singkawangkota.go.id/skm">Survei Kepuasan Masyarakat</a>.</p>'
+  },
+  {
+    id: '12',
+    tanggal: '2026-11-09',
+    judul: 'Hasil Survei Kepuasan Masyarakat Semester I 2026 Telah Terbit',
+    ringkasan:
+      'Hasil Indeks Kepuasan Masyarakat Semester I 2026 kini dapat dibaca dan diunduh pada menu Survei Kepuasan Masyarakat.',
+    gambar: false,
+    isi_html:
+      '<p>Hasil Indeks Kepuasan Masyarakat (IKM) Semester I 2026 kini dapat dibaca dan diunduh pada menu Survei Kepuasan Masyarakat.</p>'
+  },
+  {
+    id: '13',
+    tanggal: '2026-10-02',
+    judul: 'Berita uji pembersih HTML',
+    ringkasan: 'Isi berita ini memuat HTML tidak aman untuk menguji klien.',
+    gambar: false,
+    isi_html:
+      '<p>Teks aman.</p><img src="x" onerror="window.__xss=1"><script>window.__xss=1</script><a href="javascript:window.__xss=1">tautan jahat</a><iframe src="https://evil.example.com"></iframe>'
+  }
+]

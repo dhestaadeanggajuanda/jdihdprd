@@ -162,6 +162,11 @@ try {
     ],
     ['detail', `/dokumen/${DOC_ID}`],
     ['berita', '/berita'],
+    ['berita-jdih', '/berita?sumber=jdih'],
+    ['berita-detail', '/berita/11'],
+    ['skm', '/skm'],
+    ['skm-2025', '/skm/2025?laporan=9103'],
+    ['skm-kosong', '/skm/2031'],
     ['statistik', '/statistik'],
     ['profil', '/profil/dasar-hukum'],
     ['kebijakan-privasi', '/kebijakan-privasi'],
@@ -183,7 +188,9 @@ try {
             'detail',
             'statistik',
             'info',
-            'kebijakan-privasi'
+            'kebijakan-privasi',
+            'berita-detail',
+            'skm'
           ].includes(name)
         )
           continue
@@ -489,6 +496,18 @@ try {
     )
     check(fs === '20px', 'teks: ukuran dasar menjadi 125% (20px)', fs)
     await auditPage(page, 'info/desktop/teks-125%')
+    // Tujuh item menu atas (termasuk SKM) pada teks 125%: tanpa luapan pada lebar desktop terkecil.
+    for (const w of [1024, 1200]) {
+      await page.setViewport({ width: w, height: 800, deviceScaleFactor: 1 })
+      const luap = await page.evaluate(
+        () => document.documentElement.scrollWidth - window.innerWidth
+      )
+      check(
+        luap <= 0,
+        `menu atas: teks 125% pada ${w} px tanpa luapan horizontal`,
+        `selisih ${luap}px`
+      )
+    }
     await page.close()
   })
 

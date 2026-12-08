@@ -6,7 +6,7 @@
     aria-labelledby="h-pv"
   >
     <div class="pv-head">
-      <h2 id="h-pv">Pratinjau dokumen</h2>
+      <component :is="`h${tingkat}`" id="h-pv">Pratinjau dokumen</component>
       <div
         v-if="berkas.length > 1"
         class="pv-files"
@@ -176,7 +176,10 @@ const props = defineProps({
   lampiran: { type: Array, required: true },
   judul: { type: String, default: 'Pratinjau dokumen' },
   // (lampiran) => alamat unduh
-  alamat: { type: Function, required: true }
+  alamat: { type: Function, required: true },
+  // Tingkat judul seksi: 2 di halaman detail dokumen, 3 bila seksi berada di bawah
+  // judul laporan (halaman SKM).
+  tingkat: { type: Number, default: 2, validator: v => v === 2 || v === 3 }
 })
 
 const lebar = useMedia('(min-width: 1024px)')

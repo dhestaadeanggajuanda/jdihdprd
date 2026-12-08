@@ -61,13 +61,10 @@
   </section>
 
   <section class="sec wrap" aria-labelledby="h-berita">
-    <SectionHead id="h-berita" title="Berita terkait" to="/berita" />
-    <p class="topics topics-gap">
-      Topik:
-      <span v-for="t in NEWS_FILTER" :key="t" class="chip">{{ t }}</span>
-    </p>
+    <SectionHead id="h-berita" title="Berita terbaru" to="/berita" />
     <SkeletonCards
       v-if="newsLoading && !news"
+      variant="post"
       :count="3"
       label="Memuat berita"
     />
@@ -87,11 +84,11 @@
     <StateView
       v-else-if="news && news.posts.length === 0"
       icon="newspaper"
-      title="Belum ada berita yang cocok"
-      message="Berita dengan topik di atas belum tersedia di Media Center."
+      title="Belum ada berita"
+      message="Berita dari Media Center dan JDIH akan tampil di sini."
     />
     <div v-else-if="news" class="posts trim-md">
-      <PostCard v-for="p in news.posts.slice(0, 3)" :key="p.id" :post="p" />
+      <PostCard v-for="p in news.posts.slice(0, 3)" :key="p.key" :post="p" />
     </div>
   </section>
 
@@ -127,11 +124,10 @@ import PostCard from '@/components/PostCard.vue'
 import SectionHead from '@/components/SectionHead.vue'
 import SkeletonCards from '@/components/SkeletonCards.vue'
 import StateView from '@/components/StateView.vue'
-import { NEWS_FILTER } from '@/config/env.js'
 import { MEDIACENTER_URL } from '@/config/endpoints.js'
 import { RELATED_LINKS } from '@/config/hosts.js'
 import { getRingkasan } from '@/services/api.js'
-import { fetchNews } from '@/services/news.js'
+import { fetchBerita } from '@/services/berita.js'
 import { useResource } from '@/composables/useResource.js'
 import { formatNumber } from '@/utils/format.js'
 
@@ -154,8 +150,8 @@ const {
   error: newsError,
   loading: newsLoading,
   reload: reloadNews
-} = useResource(signal => fetchNews({ limit: 6, signal }), {
-  cacheKey: 'berita:beranda',
+} = useResource(signal => fetchBerita({ limit: 6, signal }), {
+  cacheKey: 'berita:semua:6',
   ttlMs: 5 * 60 * 1000
 })
 

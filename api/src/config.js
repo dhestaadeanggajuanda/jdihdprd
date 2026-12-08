@@ -14,9 +14,13 @@
 //   FILE_REDIRECT_HOSTS   host eksternal yang boleh dialihkan untuk lampiran berupa URL penuh
 //                         (bawaan bphn.jdihn.go.id,jdihn.go.id)
 //   PAGE_FILES_DIR        folder gambar halaman Tentang (struktur organisasi, SOP)
+//   SKM_JENIS             kode jenis artikel hukum yang dibaca sebagai laporan Survei Kepuasan
+//                         Masyarakat, dipisah koma (bawaan indeks-kepuasan-masyarakat; kode = nama
+//                         jenis dalam huruf kecil, tanda hubung sebagai pemisah)
 //   API_SAMPLE            1 = tandai respons sebagai data contoh (hanya untuk lingkungan uji)
 
 import { isIP } from 'node:net'
+import { parseSkmJenis } from './skm.js'
 
 // TRUST_PROXY menentukan dari mana IP klien (kunci pembatas laju) dibaca. Hanya header
 // X-Forwarded-For dari proxy yang ALAMATNYA disebut di sini yang dipercaya; dari soket lain
@@ -97,6 +101,7 @@ export function loadConfig(env = process.env) {
       env.FILE_REDIRECT_HOSTS ?? 'bphn.jdihn.go.id,jdihn.go.id'
     ).map(h => h.toLowerCase()),
     pageFilesDir: env.PAGE_FILES_DIR ?? '',
+    skmJenis: parseSkmJenis(env.SKM_JENIS),
     sample: env.API_SAMPLE === '1'
   })
 }

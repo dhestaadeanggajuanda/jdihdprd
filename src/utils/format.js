@@ -29,6 +29,12 @@ export function formatNumber(n) {
   return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 }
 
+// Bilangan desimal dengan koma (mis. nilai IKM 84,52).
+export function formatDecimal(n, digits = 2) {
+  if (!Number.isFinite(n)) return ''
+  return n.toFixed(digits).replace('.', ',')
+}
+
 export function formatBytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return ''
   if (bytes < 1024) return `${bytes} B`

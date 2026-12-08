@@ -82,3 +82,40 @@ INSERT INTO hit_counter (document_id, identifier, status, _created_time) VALUES
  ('1', 'd', 1, UTC_TIMESTAMP() - INTERVAL 60 DAY), ('1', 'e', 1, UTC_TIMESTAMP() - INTERVAL 90 DAY);
 INSERT INTO download_counter (document_id, identifier, status, _created_time) VALUES
  ('2', 'a', 1, UTC_TIMESTAMP() - INTERVAL 1 DAY), ('2', 'b', 1, UTC_TIMESTAMP() - INTERVAL 45 DAY);
+
+-- Survei Kepuasan Masyarakat (SKM): artikel hukum (tipe 3) berjenis "INDEKS KEPUASAN MASYARAKAT".
+-- 18-20 terbit (2026 satu laporan, 2025 dua laporan; id 20 tanpa tanggal penetapan: tanggal dibuat
+-- jadi cadangan); 21 belum terbit dan 22 disembunyikan (tahun 2027, tidak boleh muncul); 23 bertipe
+-- putusan dengan jenis yang sama (bukan artikel, tidak boleh muncul).
+INSERT INTO document
+ (id, tipe_dokumen, judul, jenis_peraturan, singkatan_jenis, tanggal_penetapan, tahun_terbit, status, is_publish,
+  sembunyikan_di_opac, promosikan_ke_beranda, abstrak, created_at) VALUES
+ (18, 3, 'Indeks Kepuasan Masyarakat Semester I Tahun 2026', 'INDEKS KEPUASAN MASYARAKAT', '-', '2026-07-14', '2026', 'Berlaku', 1, NULL, 'Ya',
+  CONCAT('Nilai IKM: 84,52', CHAR(10), 'Mutu: B (Baik)', CHAR(10), 'Pada Semester I Tahun 2026, IKM bernilai 84,52.', CHAR(10), 'Survei diikuti 214 responden.'), '2026-07-20 08:00:00'),
+ (19, 3, 'Indeks Kepuasan Masyarakat Semester II Tahun 2025', 'INDEKS KEPUASAN MASYARAKAT', '-', '2026-01-12', '2025', 'Berlaku', 1, NULL, 'Ya',
+  '<p>Nilai IKM: 82,62</p><p>Mutu: B (Baik)</p><p>Survei diikuti 187 responden &amp; <strong>aman</strong>.</p><script>window.__xss=1</script>', '2026-01-15 08:00:00'),
+ (20, 3, 'INDEKS KEPUASAN MASYARAKAT SEMESTER I TAHUN 2025', 'INDEKS KEPUASAN MASYARAKAT', '-', NULL, '2025', 'Berlaku', 1, NULL, 'Ya',
+  'Hanya teks ringkasan tanpa angka sorot.', '2025-07-10 08:00:00'),
+ (21, 3, 'Indeks Kepuasan Masyarakat Tahun 2027 (draf)', 'INDEKS KEPUASAN MASYARAKAT', '-', '2027-07-01', '2027', 'Berlaku', 0, NULL, 'Ya', 'Draf.', '2027-07-02 08:00:00'),
+ (22, 3, 'Indeks Kepuasan Masyarakat Tahun 2027 (disembunyikan)', 'INDEKS KEPUASAN MASYARAKAT', '-', '2027-08-01', '2027', 'Berlaku', 1, 'Ya', 'Ya', 'Tersembunyi.', '2027-08-02 08:00:00'),
+ (23, 4, 'Putusan dengan jenis SKM', 'INDEKS KEPUASAN MASYARAKAT', '-', '2023-05-01', '2023', 'Berlaku', 1, NULL, 'Ya', 'Bukan artikel.', '2023-05-02 08:00:00');
+
+INSERT INTO data_lampiran (id, id_dokumen, judul_lampiran, url_lampiran, akses_lampiran, pembatasan_lampiran, status, urutan) VALUES
+ (12, 18, 'Laporan IKM Semester I 2026', 'skm-2026-s1.pdf', NULL, NULL, 1, 1),
+ (13, 18, 'Infografis IKM Semester I 2026', 'skm-2026-s1.png', NULL, NULL, 1, 2),
+ (14, 19, 'Laporan IKM Semester II 2025', 'skm-2025-s2.pdf', NULL, NULL, 1, 1),
+ (15, 19, 'Infografis IKM Semester II 2025', 'skm-2025-s2.png', NULL, NULL, 1, 2),
+ (16, 19, 'Infografis tertutup', 'skm-rahasia.png', 'Tertutup', NULL, 1, 3),
+ (17, 20, 'Laporan IKM Semester I 2025', 'skm-2025-s1.pdf', NULL, NULL, 1, 1),
+ (18, 21, 'Infografis draf', 'skm-draf.png', NULL, NULL, 1, 1),
+ (19, 23, 'Infografis putusan', 'skm-salah.png', NULL, NULL, 1, 1);
+
+-- Berita di backend JDIH: terbit hanya bila status = 1 (id 3 draf, id 4 status kosong, tidak boleh muncul).
+INSERT INTO berita (id, tanggal, judul, isi, image, status, created_at) VALUES
+ (1, '2026-11-18', 'SOSIALISASI JDIH BAGI PERANGKAT DAERAH',
+  '<p>Sekretariat DPRD mengadakan sosialisasi JDIH.</p><h2>Materi</h2><ul><li>Mencari peraturan.</li></ul><p>Lihat <a href="https://jdih.dprd.singkawangkota.go.id/skm">hasil survei</a>.</p>', 'berita-1.jpg', 1, '2026-11-18 09:00:00'),
+ (2, '2026-11-09', 'Hasil Survei Kepuasan Masyarakat Semester I 2026 Telah Terbit', '<p>Hasil IKM kini dapat dibaca dan diunduh.</p>', NULL, 1, '2026-11-09 09:00:00'),
+ (3, '2026-12-01', 'Draf belum terbit', '<p>Draf.</p>', NULL, 0, '2026-12-01 09:00:00'),
+ (4, '2026-12-02', 'Status kosong', '<p>Tanpa status.</p>', NULL, NULL, '2026-12-02 09:00:00'),
+ (5, '2026-11-20', 'Berita dengan isi berbahaya', '<p>Teks aman.</p><script>window.__xss=1</script><img src=x onerror=alert(1)><iframe src="https://evil.example.com"></iframe>', '../../etc/passwd', 1, '2026-11-20 09:00:00'),
+ (6, '2026-11-18', 'Berita kedua pada tanggal yang sama', '<p>Urutan menurut id.</p>', 'x.svg', 1, '2026-11-18 10:00:00');

@@ -33,6 +33,7 @@
         >
           {{ p.label }}
         </NavLink>
+        <NavLink to="/skm">Survei Kepuasan Masyarakat</NavLink>
         <!-- Web >= 1024 px: membuka panel aksesibilitas. Selain itu (dan di
              Android): menuju bagian Tampilan di Profil. -->
         <NavLink

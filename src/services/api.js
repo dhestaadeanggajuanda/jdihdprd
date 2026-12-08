@@ -8,9 +8,18 @@ import {
   statistik,
   referensi,
   halamanList,
-  halaman
+  halaman,
+  skmTahunList,
+  skm,
+  beritaList,
+  beritaDetail
 } from './normalizers.js'
-import { isValidId, isValidSlug, toApiParams } from '@/utils/validators.js'
+import {
+  isValidId,
+  isValidSlug,
+  isValidTahun,
+  toApiParams
+} from '@/utils/validators.js'
 import { opaqueId } from '@/utils/schema.js'
 import { noteSample } from './sample.js'
 
@@ -78,6 +87,45 @@ export async function getPuu(
     opts
   )
   return dokumenList(data)
+}
+
+// Survei Kepuasan Masyarakat: tahun yang punya laporan, lalu laporan satu tahun
+// (404 bila tahun itu belum punya laporan terbit).
+export async function getSkmTahun(opts) {
+  const { data } = await get('/skm', {}, opts)
+  return skmTahunList(data)
+}
+
+export async function getSkm(tahun, opts) {
+  const t = String(tahun)
+  if (!isValidTahun(t)) throw new RangeError('tahun SKM tidak valid')
+  const { data } = await get(`/skm/${t}`, {}, opts)
+  return skm(data)
+}
+
+// Infografis laporan SKM (gambar inline). Dibentuk dari tahun dan ID lampiran.
+export function skmGambarUrl(tahun, lampiranId) {
+  const t = String(tahun)
+  if (!isValidTahun(t)) throw new RangeError('tahun SKM tidak valid')
+  const safe = opaqueId(lampiranId, 'lampiran')
+  return `${API_BASE}/skm/${t}/gambar/${safe}`
+}
+
+// Berita yang diterbitkan di backend JDIH (Berita Media Center dimuat dari WordPress: news.js).
+export async function getBeritaJdih({ page = 1, perPage = 10, ...opts } = {}) {
+  const { data } = await get('/berita', { page, per_page: perPage }, opts)
+  return beritaList(data)
+}
+
+export async function getBeritaJdihDetail(id, opts) {
+  if (!isValidId(id)) throw new RangeError('ID berita tidak valid')
+  const { data } = await get(`/berita/${id}`, {}, opts)
+  return beritaDetail(data)
+}
+
+export function beritaGambarUrl(id) {
+  if (!isValidId(id)) throw new RangeError('ID berita tidak valid')
+  return `${API_BASE}/berita/${id}/gambar`
 }
 
 // URL berkas halaman Tentang (gambar struktur organisasi, SOP): dibentuk dari slug.

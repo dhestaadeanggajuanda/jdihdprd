@@ -261,3 +261,73 @@ export async function configValues(db, keys) {
   )
   return new Map(rows.map(r => [r.nama_konfig, r.isi_konfig]))
 }
+
+// ---- Survei Kepuasan Masyarakat: artikel hukum (tipe 3) berjenis SKM, per tahun -------------
+
+const skmDasar = jenis =>
+  `${PUBLISHED} AND d.tipe_dokumen = ${TIPE_ID.artikel} AND ${JENIS_KODE} IN (${marks(jenis.length)})`
+
+// Tahun yang punya laporan, terbaru dulu, dengan jumlah laporan per tahun.
+export async function skmTahun(db, jenis) {
+  return db.query(
+    `SELECT ${TAHUN} AS tahun, COUNT(*) AS jumlah
+       FROM document d
+      WHERE ${skmDasar(jenis)} AND ${TAHUN} BETWEEN 1900 AND 2100
+      GROUP BY tahun ORDER BY tahun DESC LIMIT 60`,
+    jenis
+  )
+}
+
+// Laporan pada satu tahun, terbaru dulu (tanggal terbit, cadangan tanggal dibuat).
+export async function skmLaporan(db, jenis, tahun) {
+  return db.query(
+    `SELECT d.id, d.judul, d.abstrak, d.tanggal_penetapan, DATE(d.created_at) AS dibuat
+       FROM document d
+      WHERE ${skmDasar(jenis)} AND ${TAHUN} = ?
+      ORDER BY COALESCE(d.tanggal_penetapan, DATE(d.created_at)) DESC, d.id DESC LIMIT 12`,
+    [...jenis, tahun]
+  )
+}
+
+// Lampiran harus milik laporan SKM yang terbit pada tahun itu; selain itu tidak ditemukan.
+export async function getLampiranSkm(db, jenis, tahun, lampiranId) {
+  const rows = await db.query(
+    `SELECT l.id, l.url_lampiran, l.judul_lampiran, l.akses_lampiran, l.pembatasan_lampiran
+       FROM data_lampiran l JOIN document d ON d.id = l.id_dokumen
+      WHERE l.id = ? AND COALESCE(l.status, 1) = 1 AND ${skmDasar(jenis)} AND ${TAHUN} = ? LIMIT 1`,
+    [lampiranId, ...jenis, tahun]
+  )
+  return rows[0] ?? null
+}
+
+// ---- Berita di backend JDIH (tabel berita): terbit bila status = 1 --------------------------
+
+const BERITA_TERBIT = 'b.status = 1'
+
+export async function listBerita(db, { page, perPage }) {
+  const total = toInt(
+    (
+      await db.query(
+        `SELECT COUNT(*) AS n FROM berita b WHERE ${BERITA_TERBIT}`
+      )
+    )[0].n
+  )
+  const limit = toInt(perPage, 10)
+  const offset = (toInt(page, 1) - 1) * limit
+  // Hanya awal isi yang dibaca untuk ringkasan; isi penuh baru dibaca di detail.
+  const rows = await db.query(
+    `SELECT b.id, b.tanggal, b.judul, SUBSTRING(b.isi, 1, 4000) AS isi_awal, b.image
+       FROM berita b WHERE ${BERITA_TERBIT}
+      ORDER BY b.tanggal DESC, b.id DESC LIMIT ${limit} OFFSET ${offset}`
+  )
+  return { rows, total }
+}
+
+export async function getBerita(db, id) {
+  const rows = await db.query(
+    `SELECT b.id, b.tanggal, b.judul, b.isi, b.image
+       FROM berita b WHERE ${BERITA_TERBIT} AND b.id = ? LIMIT 1`,
+    [id]
+  )
+  return rows[0] ?? null
+}

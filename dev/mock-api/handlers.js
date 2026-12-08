@@ -4,6 +4,8 @@ import {
   JENIS,
   HALAMAN,
   HALAMAN_UJI,
+  SKM,
+  BERITA_JDIH,
   PUU,
   RELASI,
   byKurasi,
@@ -238,6 +240,13 @@ function paged(items, p, mapper = ringkas) {
   }
 }
 
+// Infografis contoh SKM (SVG, dimuat lewat <img>); server sungguhan melayani berkas gambar dari backend.
+function infografisSvg(l) {
+  const e = s => String(s).replace(/[<>&"]/g, '')
+  const ikm = String(l.ikm ?? '').replace('.', ',')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img"><rect width="960" height="540" fill="#fff"/><g font-family="sans-serif"><rect width="960" height="92" fill="#1f2b55"/><text x="40" y="44" font-size="30" font-weight="700" fill="#fff">INDEKS KEPUASAN MASYARAKAT</text><text x="40" y="74" font-size="20" fill="#c9d3f2">${e(l.periode ?? '')} ${l.tanggal_terbit.slice(0, 4)} (CONTOH)</text><text x="480" y="270" font-size="96" font-weight="700" text-anchor="middle" fill="#1f2b55">${ikm}</text><text x="480" y="320" font-size="26" text-anchor="middle" fill="#414d6e">Mutu ${e(l.mutu?.huruf ?? '-')}</text><text x="480" y="500" font-size="18" text-anchor="middle" fill="#7f4600">Contoh untuk pengembangan: bukan hasil survei sesungguhnya.</text></g></svg>`
+}
+
 const SAMPLE = { sample: true }
 const ok = body => ({ status: 200, body })
 const problem = (status, title) => ({
@@ -333,6 +342,27 @@ export function handle(method, pathname, params, mode = 'normal') {
     return d
       ? ok({ data: detail(d), meta: SAMPLE })
       : problem(404, 'Dokumen tidak ditemukan')
+  }
+
+  // PDF laporan SKM (ID dokumen = ID laporan; lampiran = ID berkas PDF laporan itu).
+  if (
+    a === 'dokumen' &&
+    c === 'lampiran' &&
+    parts.length === 4 &&
+    SKM.some(s => s.laporan.some(l => l.id === b))
+  ) {
+    const l = SKM.flatMap(s => s.laporan).find(x => x.id === b)
+    if (l.pdf?.lampiran_id !== e) return problem(404, 'Berkas tidak ditemukan')
+    return {
+      status: 200,
+      binary: {
+        bytes: pdfBytes(l.judul, [
+          'LAPORAN CONTOH untuk pengembangan antarmuka.',
+          'Bukan hasil survei sesungguhnya.'
+        ]),
+        name: `${slugify(l.judul)}.pdf`
+      }
+    }
   }
 
   if (
@@ -442,6 +472,82 @@ export function handle(method, pathname, params, mode = 'normal') {
       },
       meta: SAMPLE
     })
+  }
+
+  // Survei Kepuasan Masyarakat
+  if (a === 'skm' && parts.length === 1)
+    return ok({
+      data: kosong
+        ? []
+        : SKM.map(s => ({ tahun: s.tahun, laporan: s.laporan.length })),
+      meta: SAMPLE
+    })
+  if (
+    a === 'skm' &&
+    b !== undefined &&
+    (parts.length === 2 || parts.length === 4)
+  ) {
+    if (!/^\d{4}$/.test(b)) return problem(400, 'Parameter tidak valid')
+    const s = kosong ? null : SKM.find(x => String(x.tahun) === b)
+    if (!s) return problem(404, 'Laporan SKM tidak ditemukan')
+    if (parts.length === 2)
+      return ok({ data: { tahun: s.tahun, laporan: s.laporan }, meta: SAMPLE })
+    if (c !== 'gambar' || !/^\d{1,10}$/.test(e ?? ''))
+      return problem(404, 'Rute tidak ditemukan')
+    const l = s.laporan.find(x => x.gambar?.lampiran_id === e)
+    if (!l) return problem(404, 'Gambar tidak ditemukan')
+    return {
+      status: 200,
+      binary: {
+        bytes: Buffer.from(infografisSvg(l), 'utf8'),
+        name: `infografis-${l.id}.svg`,
+        type: 'image/svg+xml',
+        inline: true
+      }
+    }
+  }
+
+  // Berita di backend JDIH
+  if (a === 'berita' && parts.length === 1)
+    return ok(
+      paged(kosong ? [] : BERITA_JDIH, params, n => ({
+        id: n.id,
+        judul: n.judul,
+        tanggal: n.tanggal,
+        ringkasan: n.ringkasan,
+        gambar: n.gambar
+      }))
+    )
+  if (
+    a === 'berita' &&
+    b !== undefined &&
+    (parts.length === 2 || parts.length === 3)
+  ) {
+    if (!/^\d{1,10}$/.test(b)) return problem(400, 'Parameter tidak valid')
+    const n = kosong ? null : BERITA_JDIH.find(x => x.id === b)
+    if (!n) return problem(404, 'Berita tidak ditemukan')
+    if (parts.length === 2)
+      return ok({
+        data: {
+          id: n.id,
+          judul: n.judul,
+          tanggal: n.tanggal,
+          gambar: n.gambar,
+          isi_html: n.isi_html
+        },
+        meta: SAMPLE
+      })
+    if (c !== 'gambar' || !n.gambar)
+      return problem(404, 'Gambar tidak ditemukan')
+    return {
+      status: 200,
+      binary: {
+        bytes: Buffer.from(BAGAN_CONTOH, 'utf8'),
+        name: `berita-${n.id}.svg`,
+        type: 'image/svg+xml',
+        inline: true
+      }
+    }
   }
 
   if (a === 'halaman' && parts.length === 1)

@@ -18,7 +18,11 @@ HTML dan CSS statis untuk ditinjau sebelum kode aplikasi ditulis. Ini bukan kode
 | `beranda.html` | Beranda |
 | `hasil.html` | Hasil pencarian dan filter |
 | `detail.html` | Detail dokumen |
-| `berita.html` | Berita Media Center |
+| `berita.html` | Berita gabungan: Media Center + berita JDIH, dengan pilihan sumber (disetujui 2026-12-08, sudah dikodekan) |
+| `berita-detail.html`, `berita-detail-tanpa-gambar.html` | Detail berita JDIH (dengan dan tanpa gambar) |
+| `berita-keadaan.html` | Keadaan Berita: satu sumber gagal, kedua gagal, kosong, pilihan JDIH tanpa berita, memuat |
+| `skm.html`, `skm-2025.html`, `skm-2025-s1.html` | Survei Kepuasan Masyarakat: 2026 (satu laporan), 2025 (dua periode), 2025 Semester I |
+| `skm-keadaan.html` | Keadaan SKM: memuat, gagal, tahun tanpa data, satu tahun, dua laporan, tanpa infografis, tanpa angka IKM, infografis gagal |
 | `statistik.html` | Statistik |
 | `profil.html`, `profil-menu.html` | Halaman Profil (contoh: Dasar Hukum) dan tab Profil di ponsel (halaman instansi, kebijakan, notifikasi, tampilan, tautan) |
 | `privasi.html`, `cookie.html` | Kebijakan Privasi dan Kebijakan Cookie (naskah contoh) |
@@ -191,7 +195,9 @@ Dibuat perakit dari sumber `beranda` yang sama dengan penimpa meta `asisten:fals
 - **Backend Asisten, nomor WhatsApp, masa simpan dan lokasi pemrosesan** untuk naskah kebijakan: menunggu keputusan atau data dari instansi.
 - Alat ukur dan perakit mockup ada di scratchpad sesi ini (di luar repo) dan bisa hilang bila folder itu dibersihkan.
 
-## Perubahan 2026-11-30: widget Survei layanan (MENUNGGU persetujuan)
+## Perubahan 2026-11-30: widget Survei layanan (sudah dikodekan, v2.0.2)
+
+*Status diperbarui 2026-12-08: bagian ini semula berstatus menunggu persetujuan; kodenya sudah dibangun dan dirilis sebagai v2.0.2. Catatan di bawah tetap berlaku sebagai riwayat rancangan.*
 
 Permintaan pengguna: widget mengambang baru, **survei, di atas widget Asisten AI**, memakai alamat resmi Survei Digital SPBE (`surveidigital.spbe.go.id`, bingkai `embed/survey/<token>/embed/view/?jenis_layanan=...`). Belum ada kode aplikasi yang diubah (`src/`, `api/`, `tests/`, `deploy/`); tidak ada commit. Lihat bagian 10 di `index.html`.
 
@@ -248,8 +254,84 @@ Permintaan pengguna: pada menu Profil, hapus submenu "JDIH Instansi" dan "Biro/B
 - Alamat lama `/profil/jdih-instansi` dan `/profil/bagian-hukum` dialihkan ke `/profil/struktur-organisasi`.
 - Tangkapan: `profil-struktur-*` baru; `profil-*`, `privasi-*`, dan `cookie-*` diambil ulang karena menu samping berubah.
 
+## Perubahan 2026-12-08: menu SKM dan Berita gabungan (DISETUJUI 2026-12-08, sudah dikodekan)
+
+*Status diperbarui 2026-12-08: pengguna menulis "disetujui"; kodenya sudah dibangun (API, klien, mock API, uji). Catatan di bawah tetap berlaku sebagai riwayat rancangan, termasuk kalimat "belum ada kode aplikasi yang diubah" dan bagian "Gambaran fase kode", yang ditulis sebelum persetujuan. Penyimpangan dari mockup tercatat di akhir bagian ini.*
+
+Permintaan pengguna: menu baru **SKM** (Survei Kepuasan Masyarakat, per tahun) dan **Berita gabungan** (Beranda dan halaman Berita memuat Media Center dan postingan Berita di backend JDIH). Mockup dulu; **belum ada kode aplikasi yang diubah** (`src/`, `api/`, `tests/`, `deploy/`) dan tidak ada commit. Lihat bagian 11 dan 12 di `index.html`. Semua angka SKM, tanggal terbit, infografis, dan berita JDIH di mockup adalah **contoh** (lencana "Data contoh" / "Berita contoh"); berita Media Center nyata.
+
+### Rancangan SKM (`skm.html`, `skm-2025.html`, `skm-2025-s1.html`, `skm-keadaan.html`)
+
+- **Menu:** item "SKM" di menu atas desktop (1024 px ke atas, setelah Statistik; nama lengkap tersedia bagi pembaca layar). Ponsel dan tablet lewat grup baru **Layanan** di hub Profil (`profil-menu.html`); **tab bawah tetap lima**, tab Profil menyala di halaman SKM. Tautan juga ada di footer, kolom Profil.
+- **Halaman `/skm/:tahun`:** pemilih tahun berupa **tautan** (terbaru paling kiri; tahun aktif bertanda centang dan `aria-current`, bukan hanya warna). Laporan berperiode **semester**, jadi satu tahun bisa punya dua laporan: pemilih periode muncul hanya bila lebih dari satu. Lalu judul laporan, tanggal terbit, ubin **Nilai IKM** dan **Mutu pelayanan**, tombol **Unduh PDF**, ringkasan hasil (teks), infografis, dan pratinjau PDF memakai komponen pratinjau yang sudah ada (judul bagian satu tingkat lebih dalam dari komponen aslinya).
+- **Infografis:** gambar dengan teks alternatif dan tautan "Buka gambar ukuran penuh" (tab baru); gagal dimuat tampil pesan dengan Coba lagi (pola Struktur Organisasi); tanpa lampiran gambar, bagiannya tidak tampil sama sekali. Di mockup infografis digambar dengan SVG dan berlabel "CONTOH".
+- **Tata letak:** satu kolom di ponsel dan tablet; di 1024 px ke atas ringkasan di kolom kiri dan ubin angka + tombol unduh lekat di kolom kanan (352 px).
+- **Sumber data (rencana):** artikel hukum berjenis "Indeks Kepuasan Masyarakat" (contoh nyata: dokumen 10, Semester I 2026), PDF sebagai lampiran, tahun dari kolom tahun dokumen. Ubin angka dibaca dari dua baris awal isian Abstrak (`Nilai IKM: 84,52` dan `Mutu: B (Baik)`); bila tidak ada, hanya teks ringkasan yang tampil (`skm-keadaan.html`, "Laporan tanpa angka IKM"). Dokumen SKM tetap muncul di menu Dokumen seperti sekarang.
+- **Keadaan:** memuat, gagal (Coba lagi), tahun tanpa data (alamat tahun yang tidak ada: pemilih tetap menampilkan tahun yang ada), hanya satu tahun (tanpa pemilih), dua laporan dalam satu tahun, laporan tanpa infografis, laporan tanpa angka IKM, infografis gagal dimuat.
+
+### Rancangan Berita gabungan (`berita.html`, `berita-detail*.html`, `berita-keadaan.html`, `beranda.html`)
+
+- **Kartu** memuat label sumber berupa **teks dan ikon** ("Media Center" atau "JDIH"), urut tanggal terbaru. Berita JDIH tanpa gambar menjadi kartu teks.
+- **Membuka berita:** Media Center tetap tautan keluar (tab baru, ikon tautan luar); JDIH membuka **halaman detail di dalam aplikasi** (`/berita/:id`) dengan tautan kembali ke daftar. Isi berita JDIH berasal dari editor dan akan dibersihkan (paragraf, judul, daftar, tautan); gambar sisip dan gaya tidak diteruskan.
+- **Halaman Berita:** pilihan sumber **Semua / Media Center / JDIH** (di mockup tombol `aria-pressed` dengan skrip kecil; di aplikasi tautan `?sumber=`), jumlah hasil diumumkan lewat `role="status"`. Baris "Topik" hanya relevan untuk Media Center dan disembunyikan pada pilihan JDIH. **Beranda** menampilkan gabungan terbaru tanpa pilihan.
+- **Keadaan:** Media Center gagal (JDIH tetap tampil, dengan catatan dan Coba lagi), JDIH gagal (kebalikannya), keduanya gagal (galat, Coba lagi, Buka Media Center), kosong, pilihan JDIH tanpa berita (Lihat semua sumber), memuat. Satu sumber gagal tidak mematikan yang lain.
+- Tanpa deduplikasi antarsumber dan tanpa tag "SKM": berita yang membahas hasil survei hanya menautkan ke menu SKM. Hanya berita berstatus terbit yang akan tampil.
+
+### Perubahan bersama
+
+- **Menu atas tujuh item** (`mockup.css`, blok "Usulan 2026-12-08"): padding item 12 → 10 px dan celah 4 → 2 px, logo tidak boleh menyusut (`flex:none`). Terukur di `skm.html`: pada **1024 px** logo berakhir di x = 224, menu mulai x = 248, item terakhir berakhir x = 861, tombol cari mulai x = 896 (**celah menu ke tombol 35 px**); pada 1100 px celahnya 111 px; pada 1280 px (wadah 1200 px) 47 px. Tinggi item 44 px (tidak berubah), tidak ada yang membungkus, tidak ada luapan.
+- **Ponsel:** `html{scroll-padding-bottom:96px}` di bawah 600 px (meniru `app.scss`), agar elemen yang sedang difokus tidak tertutup tab bawah.
+- **Pencarian di header 1024-1199 px:** teks pencarian disembunyikan di lebar itu sehingga tautan tanpa nama aksesibel (axe `link-name`). Mockup kini memberi `aria-label="Cari dokumen"`. **Kode produksi (`src/components/AppHeader.vue`) punya cacat yang sama** dan diperbaiki di fase kode.
+- **Galeri `index.html`:** bagian 11 (SKM) dan 12 (Berita gabungan) baru, status bagian 10 (Survei) diperbarui, dua butir keputusan baru. Galeri semula meluber di 360 px (kolom `.tile` melebar mengikuti tombol dan kode panjang); diperbaiki di CSS galeri.
+
+### Hasil pemeriksaan (dijalankan 2026-12-08)
+
+- **Luapan horizontal** (`check.mjs`, 22 halaman HTML x 360, 768, 1024, 1280 px x terang dan gelap = 176 pemuatan): **0 luapan**; id ganda 0; sumber eksternal 0; tautan dan jangkar internal bermasalah 0.
+- **axe-core** (WCAG 2.0, 2.1, 2.2 level A dan AA): **0 pelanggaran** di halaman baru (SKM, Berita, detail, keadaan) dan di halaman yang berubah, kecuali satu temuan lama di `hasil.html` (lihat "Temuan lama").
+- **Target sentuh** komponen baru (pemilih, tombol unduh, Coba lagi, tautan gambar, baris hub): **semua >= 48 px**.
+- **Papan ketik** (probe DOM): urutan Tab logis di `skm.html` (1280), `skm-2025.html` (360), `berita.html` (1280), `berita-detail.html` (360), `profil-menu.html` (360), `berita-keadaan.html` (360); **tidak ada elemen terfokus yang tanpa indikator, di luar layar, atau tertutup tab bawah** (0 di semua). Penampil pratinjau SKM: buka memindahkan fokus ke judul, tutup mengembalikan fokus ke tombol pembuka. Pilihan sumber Berita: Semua = 7 berita, JDIH = 2, Media Center = 5; status `aria-pressed` dan teks jumlah ikut berubah, baris Topik tersembunyi pada JDIH.
+- **Kontras** (`contrast.mjs`, terang dan gelap, 21 pasangan berbatas): **semua lolos**. Teks: terendah label "Berita contoh" 5,85:1 (terang) dan 6,56:1 (gelap); pilihan aktif 11,35:1 dan 10,73:1; catatan sumber gagal 6,47:1 dan 7,45:1. Komponen (>= 3:1): batas pemilih tidak aktif terhadap latar halaman 3,23:1 (terang) dan 3,61:1 (gelap), batas pemilih aktif 6,37:1 dan 8,04:1. Infografis contoh: 6,94:1 sampai 17,12:1.
+- **Detektor Impeccable** (10 halaman + `jdih-contoh-1.svg`): 39 temuan mentah, **semuanya `cramped-padding`**. Tidak ada kategori baru: 34 pada pola lama yang sudah ada di semua halaman (bilah status `sysbar`, kontrol segmen `seg`, `hero` Beranda) dan 5 pada `mock-bagan`, SVG ilustrasi infografis, yang sama dengan bagan Struktur Organisasi (`profil-struktur.html`) yang sudah ditandai sejak sebelumnya.
+- **Tangkapan layar:** semua **137** PNG di `png/` (107 diambil ulang karena menu atas berubah, 30 baru) dibuka satu per satu. Ukuran folder `png/` kini sekitar 43 MB; **catatan 2026-11-30 di atas bahwa PNG halaman lain tidak diambil ulang tidak berlaku lagi**.
+
+### Temuan dan perbaikan saat mengerjakan
+
+- Logo terjepit 13 px dan celah menu-ke-tombol 8 px di 1024 px setelah item SKM ditambahkan → CSS menu tujuh item (di atas).
+- Judul bilah atas SKM terpotong di 360 px → judul bilah "Kepuasan Masyarakat" (judul halaman tetap lengkap).
+- Bingkai keadaan Berita: tombol "Coba lagi" pada catatan sumber gagal menyempitkan teks menjadi lima baris di 360 px → tombol turun di bawah teks bila ruang kurang (`flex-wrap`). Jumlah hasil menempel pada pilihan sumber di pilihan JDIH → diberi jarak 12 px. Kerangka memuat menempel pada pilihan sumber → diberi jarak 16 px.
+- Detail berita: daftar menempel pada paragraf dan foto setinggi 300 px → jarak dan rasio 16:9.
+- Satu hal yang disengaja dan terlihat di PNG: di bingkai keadaan (lebar sempit) pilihan "JDIH" turun ke baris kedua bila "Semua" yang dipilih (centang dan huruf tebal melebarkan pilihan). Di halaman 360 px sebenarnya ketiganya satu baris.
+
+### Temuan lama (bukan dari perubahan ini)
+
+- `hasil.html`: axe `label-content-name-mismatch` pada chip filter aktif (8 simpul, nama aksesibel tidak memuat teks yang tampak). Tidak diubah di sini; perlu diperbaiki bersama kode bila ingin lolos penuh.
+- Pencarian header 1024-1199 px tanpa nama aksesibel di kode produksi (di atas).
+
+### Gambaran fase kode (TIDAK dijalankan sebelum "disetujui")
+
+- **API (baca saja):** `GET /skm` (tahun dan jumlah laporan), `GET /skm/:tahun`, `GET /skm/:tahun/gambar/:lampiranId` (inline, hanya lampiran milik laporan SKM tahun itu); `GET /berita` (hanya yang terbit; ringkasan teks polos), `GET /berita/:id`, `GET /berita/:id/gambar`. Akun baca-saja API perlu izin `SELECT` pada tabel berita (templat `api/db/grants.sql`); tanpa itu `/berita` gagal dan klien tetap menampilkan Media Center. Jenis dokumen SKM dapat diganti lewat variabel lingkungan bila namanya berubah. Skema respons, OpenAPI, dan uji ikut.
+- **Klien:** `SkmPage.vue`, `BeritaDetailPage.vue`; layanan berita gabungan dengan `Promise.allSettled` (sebagian gagal tidak mematikan yang lain, keduanya gagal melempar galat); label sumber di `PostCard.vue`; grup Layanan di `InfoPage.vue`; item SKM di `nav.js`; `JDIH_NEWS_FILTER` hanya untuk Media Center. Android memakai hal yang sama lewat hub Profil. CSS menu atas tujuh item dan `aria-label` pencarian header.
+- **Uji dan deploy:** mock API (SKM beberapa tahun, satu tahun dua laporan, berita JDIH + gambar), uji unit, e2e (SKM, berita gabungan, urutan menu atas), axe. API ikut diperbarui saat deploy; tanpa CSP baru (origin API sudah diizinkan untuk gambar).
+
+### Hal terbuka
+
+- **Isian Abstrak:** belum terbukti formulir Artikel di dashboard mengisi kolom abstrak dokumen; perlu dicek pada satu entri sebelum kode. Konvensi dua baris IKM/mutu bergantung pada pengunggah (cadangannya hanya teks ringkasan).
+- **Tanggal terbit** dokumen contoh (dokumen 10) kosong; rancangan memakai tanggal dibuat sebagai cadangan.
+- **Berita JDIH nyata** belum terlihat (hanya satu baris contoh yang tidak berstatus terbit); perilaku pembersih isi HTML diperiksa setelah ada data.
+- **Menu atas tujuh item** hanya diukur dengan teks ukuran normal; pada zoom teks besar di 1024 px celahnya (35 px) bisa habis dan menu membungkus. Di bawah 1024 px menu atas tidak dipakai. *Diselesaikan di kode (2026-12-08):* diukur pada 1024, 1100, 1200, 1280, dan 1440 px dengan teks normal, 112,5% (besar), dan 125% (sangat besar). Normal dan besar muat semuanya; pada 125% menu meluap (57 px di 1024, 45 px di 1200, 5 px di 1280), sehingga pada pengaturan itu kotak cari tetap berupa ikon dan padding serta celah item dirapatkan (`app.scss`, blok `data-text='xlarge'`); hasilnya 0 px di semua lebar. Dijaga uji `check.mjs` (125% pada 1024 dan 1200 px) dan `fitur.mjs` (1024 px, teks normal).
+- Pengunggah SKM dan berita JDIH (siapa) masih menunggu keputusan pengguna.
+
+### Penyimpangan kode dari mockup (2026-12-08)
+
+- **Tombol "Unduh PDF" tanpa ukuran berkas:** API selalu menjawab `ukuran: null` untuk lampiran, jadi ukuran tidak dapat ditampilkan seperti di mockup.
+- **Tanpa lencana "Berita contoh"/"Data contoh" per kartu:** diganti pita `SampleNotice` global (header `X-Data-Sample`) yang sudah dipakai semua halaman.
+- **Pemilih sumber berita berupa tombol `aria-pressed`** yang memperbarui `?sumber=` lewat `router.replace` (bukan tautan); bentuk dan urutan sama seperti mockup.
+- **Keadaan galat** memakai komponen `ErrorState` yang ada (teks generik dan "Coba lagi"), bukan teks khusus mockup; catatan sumber yang gagal tetap spesifik per sumber.
+- **Beranda:** kegagalan satu sumber berita tidak menampilkan catatan (pita hanya memakai berita yang berhasil dimuat); catatan hanya di halaman Berita.
+
 ## Persetujuan
 
 - 2026-11-20: pengguna menulis "mockup disetujui" setelah revisi hero (slider foto seperti jdihsetwan.cianjurkab.go.id). Tidak ada catatan revisi lain.
 - Terbawa ke fase kode sebagai keputusan terbuka (bukan syarat persetujuan): foto resmi hero, logo resmi dan pedoman identitas, alamat/kontak footer, mekanisme notifikasi, dan kata kunci berita.
 - 2026-11-27: pengguna menulis "disetujui" untuk tiga mockup susulan (Profil/Kebijakan, widget aksesibilitas, pratinjau + tombol WhatsApp/Asisten, revisi ke-3). Ketiganya sudah dikodekan; penyimpangan kecil dari mockup tercatat di laporan akhir pekerjaan itu dan di `SECURITY.md`/`docs/deploy/frontend-baota.md`.
+- 2026-12-08: pengguna menulis "disetujui" untuk mockup SKM dan Berita gabungan. Sudah dikodekan (API baca-saja, klien, mock API, uji); penyimpangan kecil dari mockup tercatat di "Penyimpangan kode dari mockup" di atas. Belum ada commit.

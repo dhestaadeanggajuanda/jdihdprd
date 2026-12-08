@@ -5,6 +5,8 @@ import {
   idParams,
   lampiranParams,
   slugParams,
+  tahunParams,
+  skmGambarParams,
   responses
 } from './schemas.js'
 import {
@@ -19,9 +21,16 @@ import {
   puuKategori,
   koleksi,
   statistik,
-  configValues
+  configValues,
+  skmTahun,
+  skmLaporan,
+  getLampiranSkm,
+  listBerita,
+  getBerita
 } from './repo.js'
 import { toRingkas, toDetail } from './mappers.js'
+import { toLaporan } from './skm.js'
+import { toBeritaRingkas, toBeritaDetail, namaGambar } from './berita.js'
 import { TIPE_ID, TIPE_NAMA, ID_TIPE } from './sql.js'
 import { titleCase, toInt } from './util.js'
 import { cleanHtml } from './html.js'
@@ -89,6 +98,21 @@ const pagedMeta = (cfg, page, perPage, total) => ({
   total_pages: Math.ceil(total / perPage),
   ...(cfg.sample ? { sample: true } : {})
 })
+
+// Gambar yang disajikan inline ke SPA (gambar halaman, infografis SKM, foto berita): tipe tetap dari
+// ekstensi, tanpa sniffing, dan CSP yang mematikan semua muatan aktif. Hanya gambar (bukan SVG).
+function imageHeaders(reply, name, detik = 3600) {
+  reply.header('Content-Type', contentTypeOf(name))
+  reply.header('Cache-Control', `public, max-age=${detik}`)
+  reply.header('X-Content-Type-Options', 'nosniff')
+  reply.header('Content-Disposition', 'inline')
+  reply.header('Content-Security-Policy', "default-src 'none'; sandbox")
+}
+function sendInlineImage(reply, name, file) {
+  imageHeaders(reply, name)
+  reply.header('Content-Length', file.size)
+  return reply.send(file.stream)
+}
 
 export default async function routes(app, { db, cfg }) {
   async function buildList(rows, { withRelasi = true } = {}) {
@@ -435,6 +459,113 @@ export default async function routes(app, { db, cfg }) {
       )
       reply.header('Content-Security-Policy', "default-src 'none'; sandbox")
       return reply.send(file.stream)
+    }
+  )
+
+  // Survei Kepuasan Masyarakat: laporan per tahun dari artikel hukum berjenis SKM (cfg.skmJenis).
+  // Tahun tanpa laporan dijawab 404 (klien menampilkan "belum ada SKM untuk tahun ini").
+  app.get('/skm', { schema: { response: responses.skmTahun } }, async () => {
+    const rows = await skmTahun(db, cfg.skmJenis)
+    return {
+      data: rows.map(r => ({
+        tahun: toInt(r.tahun),
+        laporan: toInt(r.jumlah)
+      })),
+      meta: meta(cfg)
+    }
+  })
+
+  app.get(
+    '/skm/:tahun',
+    { schema: { params: tahunParams, response: responses.skm } },
+    async (req, reply) => {
+      const tahun = Number(req.params.tahun)
+      if (tahun < 1900 || tahun > 2100) return reply.callNotFound()
+      const rows = await skmLaporan(db, cfg.skmJenis, tahun)
+      if (rows.length === 0) return reply.callNotFound()
+      const lampiran = await loadLampiran(
+        db,
+        rows.map(r => r.id)
+      )
+      return {
+        data: {
+          tahun,
+          laporan: rows.map(r =>
+            toLaporan(r, { lampiran, redirectHosts: cfg.fileRedirectHosts })
+          )
+        },
+        meta: meta(cfg)
+      }
+    }
+  )
+
+  // Infografis: hanya lampiran GAMBAR LOKAL milik laporan SKM yang terbit pada tahun itu.
+  app.get(
+    '/skm/:tahun/gambar/:lampiranId',
+    { schema: { params: skmGambarParams } },
+    async (req, reply) => {
+      const tahun = Number(req.params.tahun)
+      if (tahun < 1900 || tahun > 2100) return reply.callNotFound()
+      const row = await getLampiranSkm(
+        db,
+        cfg.skmJenis,
+        tahun,
+        Number(req.params.lampiranId)
+      )
+      if (!row || isRestricted(row.akses_lampiran, row.pembatasan_lampiran))
+        return reply.callNotFound()
+      const src = resolveLampiran(row.url_lampiran, cfg.fileRedirectHosts)
+      if (!src || src.kind !== 'local' || !IMAGE_EXT.has(extOf(src.name)))
+        return reply.callNotFound()
+      if (cfg.filesMode === 'accel') {
+        imageHeaders(reply, src.name)
+        reply.header(
+          'X-Accel-Redirect',
+          `${cfg.filesAccelPrefix}${encodeURIComponent(src.name)}`
+        )
+        return reply.send('')
+      }
+      const file = await openLocal(cfg.filesDir, src.name)
+      if (!file) return reply.callNotFound()
+      return sendInlineImage(reply, src.name, file)
+    }
+  )
+
+  // Berita di backend JDIH (berstatus terbit). Berita Media Center tidak lewat API ini: klien
+  // memuatnya langsung dari WordPress Media Center dan menggabungkannya.
+  app.get(
+    '/berita',
+    { schema: { querystring: pageQuery, response: responses.beritaList } },
+    async req => {
+      const { page, per_page: perPage } = req.query
+      const { rows, total } = await listBerita(db, { page, perPage })
+      return {
+        data: rows.map(toBeritaRingkas),
+        meta: pagedMeta(cfg, page, perPage, total)
+      }
+    }
+  )
+
+  app.get(
+    '/berita/:id',
+    { schema: { params: idParams, response: responses.berita } },
+    async (req, reply) => {
+      const row = await getBerita(db, Number(req.params.id))
+      if (!row) return reply.callNotFound()
+      return { data: toBeritaDetail(row), meta: meta(cfg) }
+    }
+  )
+
+  app.get(
+    '/berita/:id/gambar',
+    { schema: { params: idParams } },
+    async (req, reply) => {
+      const row = await getBerita(db, Number(req.params.id))
+      const name = row ? namaGambar(row.image) : null
+      if (!name) return reply.callNotFound()
+      const file = await openLocal(cfg.pageFilesDir, name)
+      if (!file) return reply.callNotFound()
+      return sendInlineImage(reply, name, file)
     }
   )
 }

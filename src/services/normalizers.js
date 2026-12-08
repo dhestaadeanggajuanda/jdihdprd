@@ -324,4 +324,120 @@ export function halaman(payload) {
   }
 }
 
+// --- Survei Kepuasan Masyarakat (SKM) ---
+
+const MUTU = ['A', 'B', 'C', 'D']
+
+function berkasSkm(v, where) {
+  if (v === undefined || v === null) return null
+  const e = object(v, where)
+  return {
+    lampiranId: opaqueId(e.lampiran_id, `${where}.lampiran_id`),
+    nama: text(e.nama, `${where}.nama`, { max: 200, required: false })
+  }
+}
+
+export function skmTahunList(payload) {
+  const p = object(payload, 'respons')
+  return list(p.data, 'data', { max: 60 }).map((r, i) => {
+    const e = object(r, `skm[${i}]`)
+    return {
+      tahun: integer(e.tahun, `skm[${i}].tahun`, { min: 1900, max: 2100 }),
+      laporan: integer(e.laporan, `skm[${i}].laporan`, { min: 0, max: 100 })
+    }
+  })
+}
+
+function laporanSkm(raw, where) {
+  const e = object(raw, where)
+  const ikm =
+    typeof e.ikm === 'number' && e.ikm >= 0 && e.ikm <= 100 ? e.ikm : null
+  const mutu =
+    e.mutu !== undefined && e.mutu !== null && MUTU.includes(e.mutu.huruf)
+      ? {
+          huruf: e.mutu.huruf,
+          keterangan: text(e.mutu.keterangan, `${where}.mutu.keterangan`, {
+            max: 30,
+            required: false
+          })
+        }
+      : null
+  return {
+    id: opaqueId(e.id, `${where}.id`),
+    judul: text(e.judul, `${where}.judul`, { max: 300 }),
+    periode: optionalText(e.periode, `${where}.periode`, { max: 40 }),
+    tanggalTerbit: isoDate(e.tanggal_terbit),
+    ikm,
+    mutu,
+    ringkasan:
+      e.ringkasan === undefined || e.ringkasan === null
+        ? []
+        : list(e.ringkasan, `${where}.ringkasan`, { max: 12 })
+            .map((s, i) =>
+              text(s, `${where}.ringkasan[${i}]`, {
+                max: 2000,
+                required: false
+              })
+            )
+            .filter(Boolean),
+    pdf: berkasSkm(e.pdf, `${where}.pdf`),
+    gambar: berkasSkm(e.gambar, `${where}.gambar`)
+  }
+}
+
+export function skm(payload) {
+  const p = object(payload, 'respons')
+  const d = object(p.data, 'data')
+  return {
+    tahun: integer(d.tahun, 'data.tahun', { min: 1900, max: 2100 }),
+    laporan: list(d.laporan, 'data.laporan', { max: 12 }).map((r, i) =>
+      laporanSkm(r, `laporan[${i}]`)
+    ),
+    meta: pageMeta(p.meta)
+  }
+}
+
+// --- Berita di backend JDIH ---
+
+function beritaRingkas(raw, where) {
+  const e = object(raw, where)
+  return {
+    id: opaqueId(e.id, `${where}.id`),
+    judul: text(e.judul, `${where}.judul`, { max: 300 }),
+    tanggal: isoDate(e.tanggal),
+    ringkasan: text(e.ringkasan, `${where}.ringkasan`, {
+      max: 400,
+      required: false
+    }),
+    gambar: bool(e.gambar)
+  }
+}
+
+export function beritaList(payload) {
+  const p = object(payload, 'respons')
+  return {
+    items: list(p.data, 'data', { max: 50 }).map((r, i) =>
+      beritaRingkas(r, `berita[${i}]`)
+    ),
+    meta: pageMeta(p.meta)
+  }
+}
+
+export function beritaDetail(payload) {
+  const p = object(payload, 'respons')
+  const e = object(p.data, 'data')
+  return {
+    id: opaqueId(e.id, 'berita.id'),
+    judul: text(e.judul, 'berita.judul', { max: 300 }),
+    tanggal: isoDate(e.tanggal),
+    gambar: bool(e.gambar),
+    // HTML mentah dari server: WAJIB dibersihkan lewat SafeHtml sebelum tampil.
+    isiHtml: text(e.isi_html, 'berita.isi_html', {
+      max: 200_000,
+      required: false
+    }),
+    meta: pageMeta(p.meta)
+  }
+}
+
 export { SchemaError }

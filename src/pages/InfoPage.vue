@@ -33,6 +33,17 @@
       </div>
     </section>
 
+    <section aria-labelledby="h-layanan">
+      <h2 id="h-layanan" class="group-h">Layanan</h2>
+      <div class="menu-list">
+        <NavLink class="srow" to="/skm">
+          <span class="lead-i"><AppIcon name="smile" /></span>
+          <p>Survei Kepuasan Masyarakat<small>Hasil survei per tahun</small></p>
+          <AppIcon name="chevron-right" />
+        </NavLink>
+      </div>
+    </section>
+
     <section aria-labelledby="h-kebijakan">
       <h2 id="h-kebijakan" class="group-h">Kebijakan</h2>
       <div class="menu-list">

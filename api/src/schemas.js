@@ -54,6 +54,19 @@ export const lampiranParams = {
   },
   required: ['id', 'lampiranId']
 }
+export const tahunParams = {
+  type: 'object',
+  properties: { tahun: { type: 'string', pattern: '^\\d{4}$' } },
+  required: ['tahun']
+}
+export const skmGambarParams = {
+  type: 'object',
+  properties: {
+    tahun: { type: 'string', pattern: '^\\d{4}$' },
+    lampiranId: { type: 'string', pattern: '^\\d{1,10}$' }
+  },
+  required: ['tahun', 'lampiranId']
+}
 export const slugParams = (name = 'slug') => ({
   type: 'object',
   properties: { [name]: { type: 'string', pattern: '^[a-z0-9-]{1,120}$' } },
@@ -177,6 +190,38 @@ const hitung = {
   }
 }
 
+const berkasSkm = {
+  type: ['object', 'null'],
+  properties: { lampiran_id: str, nama: str }
+}
+const laporanSkm = {
+  type: 'object',
+  properties: {
+    id: str,
+    judul: str,
+    periode: strN,
+    tanggal_terbit: strN,
+    ikm: { type: ['number', 'null'] },
+    mutu: {
+      type: ['object', 'null'],
+      properties: { huruf: str, keterangan: str }
+    },
+    ringkasan: { type: 'array', items: str },
+    pdf: berkasSkm,
+    gambar: berkasSkm
+  }
+}
+const beritaRingkas = {
+  type: 'object',
+  properties: {
+    id: str,
+    judul: str,
+    tanggal: strN,
+    ringkasan: str,
+    gambar: { type: 'boolean' }
+  }
+}
+
 export const responses = {
   list: {
     200: {
@@ -243,6 +288,42 @@ export const responses = {
             }
           }
         }
+      }
+    })
+  },
+  skmTahun: {
+    200: wrap({
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: { tahun: { type: 'integer' }, laporan: { type: 'integer' } }
+      }
+    })
+  },
+  skm: {
+    200: wrap({
+      type: 'object',
+      properties: {
+        tahun: { type: 'integer' },
+        laporan: { type: 'array', items: laporanSkm }
+      }
+    })
+  },
+  beritaList: {
+    200: {
+      type: 'object',
+      properties: { data: { type: 'array', items: beritaRingkas }, meta }
+    }
+  },
+  berita: {
+    200: wrap({
+      type: 'object',
+      properties: {
+        id: str,
+        judul: str,
+        tanggal: strN,
+        gambar: { type: 'boolean' },
+        isi_html: str
       }
     })
   },

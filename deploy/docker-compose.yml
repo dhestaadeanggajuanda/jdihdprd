@@ -55,6 +55,9 @@ services:
       # Gambar halaman Struktur Organisasi (dan SOP) diunggah lewat backend lama ke folder yang sama dengan
       # berkas dokumen (terbukti: GET /common/dokumen/<nama berkas> menjawab 200), yaitu akar volume ini.
       PAGE_FILES_DIR: ${PAGE_FILES_DIR:-/data/dokumen}
+      # Jenis artikel hukum yang dibaca sebagai laporan Survei Kepuasan Masyarakat (menu SKM).
+      # Ubah hanya bila nama jenis di backend berbeda (kode = nama jenis huruf kecil, spasi jadi "-").
+      SKM_JENIS: ${SKM_JENIS:-indeks-kepuasan-masyarakat}
 
     volumes:
       - dokumen:/data/dokumen:ro

@@ -23,6 +23,8 @@ function normalizePost(raw) {
   const title = htmlToText(raw.title?.rendered)
   if (!link || !date || !title) return null
   return {
+    key: `mc-${id}`,
+    sumber: 'mc',
     id,
     date,
     link,

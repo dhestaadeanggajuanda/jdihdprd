@@ -436,7 +436,10 @@ button.switch{padding:0;cursor:pointer}
 .gal-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
 .gal-h h1{font-size:28px;line-height:36px}
 .tiles{display:grid;gap:24px;margin-top:24px}
-.tile{display:grid;gap:12px;padding:16px}
+.tiles>*{min-width:0}
+.tile{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
+.tile code,.gal-note code{overflow-wrap:anywhere}
+.tile .go .btn{height:auto;min-height:48px;padding-block:8px;white-space:normal;text-align:center}
 .tile h2{font-size:18px;line-height:24px}
 .tile .shots{display:flex;gap:12px;align-items:flex-start;overflow-x:auto;padding-bottom:8px}
 .tile .shots a{flex:none;display:block;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface-2)}
@@ -908,3 +911,84 @@ html[data-a11y-motion=off] *,html[data-a11y-motion=off] *::before,html[data-a11y
 .page-figure-gagal{display:grid;justify-items:center;gap:10px;padding:32px 16px;border:1px dashed var(--line-strong);border-radius:var(--r);background:var(--surface);color:var(--ink-2);text-align:center}
 .page-figure-gagal p{margin:0}
 .page-figure-gagal .btn-sm{height:48px;padding:0 14px;font-size:14px}
+
+/* ===== Usulan 2026-12-08 (MENUNGGU persetujuan): menu SKM dan Berita gabungan ===== */
+/* Pemilih (tahun, periode, sumber berita): tautan atau tombol, target 48 px. Pilihan aktif ditandai centang dan huruf tebal, bukan hanya warna. */
+.pick{display:grid;gap:8px;margin-top:16px}
+.pick-l{font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2)}
+.pick-list{display:flex;flex-wrap:wrap;gap:8px}
+.pick-list a,.pick-list button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:64px;min-height:48px;padding:0 14px;border:1.5px solid var(--line-strong);border-radius:999px;background:var(--surface);color:var(--ink-2);font:inherit;font-size:14px;line-height:20px;font-weight:500;text-decoration:none;cursor:pointer}
+.pick-list a:hover,.pick-list button:hover{background:var(--surface-2)}
+.pick-list [aria-current=page],.pick-list [aria-pressed=true]{background:var(--blue-tint);border-color:var(--blue);color:var(--navy);font-weight:700}
+[data-theme=dark] .pick-list [aria-current=page],[data-theme=dark] .pick-list [aria-pressed=true]{color:var(--ink)}
+.pick-list .i{display:none}
+.pick-list [aria-current=page] .i,.pick-list [aria-pressed=true] .i{display:block}
+/* SKM: judul laporan, dua ubin angka (IKM dan mutu), ringkasan teks, infografis, pratinjau PDF */
+.skm{display:grid;gap:20px;margin-top:20px;min-width:0}
+.skm>*{min-width:0}
+.skm-head h2{font-size:20px;line-height:28px}
+.skm-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:6px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.skm-meta>span:first-child{display:inline-flex;align-items:center;gap:6px}
+.skm-meta .i{color:var(--ink-3)}
+.skm-key{display:grid;gap:12px;align-content:start}
+.skm-main{display:grid;gap:24px}
+.skm-main h3{font-size:18px;line-height:24px;margin-bottom:8px}
+.skm-main section>p+p{margin-top:12px}
+.skm-main .pv-head h3{margin-bottom:0}
+.ikm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.skm-frame,.news-frame{padding:0 16px 20px}
+.skm-onlyyear{margin-top:16px;font-size:15px;line-height:22px;color:var(--ink-2)}
+.frame-n{margin-top:8px;font-size:13px;line-height:18px;color:var(--ink-2)}
+@media (min-width:1024px){
+  .skm.is-wide{grid-template-columns:minmax(0,1fr) 352px;column-gap:40px;align-items:start}
+  .skm.is-wide .skm-head{grid-column:1/-1}
+  .skm.is-wide .skm-main{grid-column:1;grid-row:2}
+  .skm.is-wide .skm-key{grid-column:2;grid-row:2;position:sticky;top:96px}
+}
+/* Berita gabungan: label sumber (teks + ikon), pilihan sumber, catatan sumber gagal, detail berita JDIH */
+.post[hidden],.topics[hidden]{display:none}
+.src-l{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
+.badge.is-jdih{background:var(--blue-tint);color:var(--navy)}
+[data-theme=dark] .badge.is-jdih{color:var(--ink)}
+.post.no-img{grid-template-columns:minmax(0,1fr)}
+.src-count{margin:0 0 12px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.pick + .src-count,.topics[hidden] + .src-count{margin-top:12px}
+.src-note{display:flex;flex-wrap:wrap;align-items:flex-start;gap:12px;margin:12px 0;padding:12px 16px;border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:var(--r);background:var(--warn-bg);color:var(--warn);font-size:14px;line-height:20px}
+.src-note p{flex:1 1 180px;min-width:0}
+.src-note .i{flex:none;margin-top:1px}
+.src-note .btn{flex:none;height:48px;margin:-6px -8px -6px 36px}
+.news-art{display:grid;gap:16px;max-width:760px;margin-inline:auto;padding-top:16px}
+.news-art h1{font-size:26px;line-height:34px}
+.news-meta{display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.news-body{max-width:none}
+.news-body ul{display:grid;gap:6px;margin-top:8px;padding-left:22px;list-style:disc}
+.news-body ul+p,.news-body p+ul{margin-top:12px}
+.news-art .page-figure img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.sk-post{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:12px}
+.sk-img{height:78px;border-radius:8px}
+.sk-txt{display:grid;gap:8px;align-content:start}
+.sk-txt>div{border-radius:6px}
+/* Bingkai keadaan (360 px) selalu memakai bentuk ponsel, apa pun lebar jendela */
+.frame .posts{grid-template-columns:minmax(0,1fr);gap:12px}
+.frame .post{grid-template-columns:104px minmax(0,1fr);padding:12px;overflow:visible}
+.frame .post.no-img{grid-template-columns:minmax(0,1fr)}
+.frame .post img{width:104px;height:78px;aspect-ratio:auto;border-radius:8px}
+.frame .post .txt{padding:0}
+.frame .post .excerpt{display:none}
+.frame .post.no-img .txt{padding:0}
+.news-frame .posts{margin-top:16px}
+@media (min-width:600px){
+  .post.no-img .txt{padding:16px}
+}
+@media (min-width:1024px){
+  .news-art{padding-top:24px}
+  .news-art h1{font-size:32px;line-height:40px}
+}
+/* Menu atas dengan tujuh item (SKM ditambahkan): padding 12 -> 10 px dan celah 4 -> 2 px; logo tidak boleh terjepit pada 1024 px */
+@media (min-width:1024px){
+  .mainnav{gap:2px}
+  .mainnav a{padding:10px 10px}
+  .brand{flex:none}
+}
+/* Ponsel: fokus papan ketik dan jangkar tidak boleh bersembunyi di belakang tab bawah (sama dengan aplikasi: WCAG 2.2 Focus Not Obscured) */
+@media (max-width:599.98px){html{scroll-padding-bottom:96px}}

@@ -160,6 +160,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import PdfMessage from './PdfMessage.vue'
 import PdfViewer from './PdfViewer.vue'
@@ -179,6 +180,18 @@ const props = defineProps({
 })
 
 const lebar = useMedia('(min-width: 1024px)')
+
+// Penampil layar penuh memakai satu entri riwayat (kueri `pratinjau`), jadi tombol
+// Kembali (peramban atau Android) menutup penampil, bukan meninggalkan halaman.
+const route = useRoute()
+const router = useRouter()
+const KUNCI_RIWAYAT = 'pratinjau'
+const adaEntri = () => route.query[KUNCI_RIWAYAT] !== undefined
+const kueriTanpaEntri = () => {
+  const kueri = { ...route.query }
+  delete kueri[KUNCI_RIWAYAT]
+  return kueri
+}
 
 // Utama dulu, lalu abstrak, lalu lampiran lain.
 const URUTAN = { utama: 0, abstrak: 1, lampiran: 2 }
@@ -261,14 +274,24 @@ async function bukaLayarPenuh(event) {
   modal.value = true
   document.documentElement.classList.add('pv-lock')
   document.getElementById('q-app')?.setAttribute('inert', '')
+  const dorong = adaEntri()
+    ? null
+    : router
+        .push({ query: { ...route.query, [KUNCI_RIWAYAT]: '1' } })
+        .catch(() => {})
   await nextTick()
   judulModal.value?.focus()
+  await dorong
+  // Ditutup selagi entri riwayat masih dibuat: lepaskan entri itu.
+  if (!modal.value && adaEntri()) router.back()
 }
 
-function tutupLayarPenuh({ fokus = true } = {}) {
+// riwayat: false saat penutupan berasal dari riwayat itu sendiri (tombol Kembali).
+function tutupLayarPenuh({ fokus = true, riwayat = true } = {}) {
   modal.value = false
   document.documentElement.classList.remove('pv-lock')
   document.getElementById('q-app')?.removeAttribute('inert')
+  if (riwayat && adaEntri()) router.back()
   const target = pembuka
   pembuka = null
   if (fokus === false) return
@@ -279,6 +302,19 @@ function tutupLayarPenuh({ fokus = true } = {}) {
     tujuan?.focus()
   })
 }
+
+// Entri riwayat hilang (Kembali): tutup penampil. Entri muncul tanpa penampil
+// terbuka (Maju): lepaskan entri itu.
+watch(
+  () => route.query[KUNCI_RIWAYAT],
+  nilai => {
+    if (nilai === undefined) {
+      if (modal.value) tutupLayarPenuh({ riwayat: false })
+    } else if (!modal.value) {
+      router.replace({ query: kueriTanpaEntri() }).catch(() => {})
+    }
+  }
+)
 
 // Gambar kecil halaman 1 untuk kartu (ponsel) setelah dokumen terbuka.
 watch([doc, thumb], async () => {
@@ -301,6 +337,8 @@ watch([doc, thumb], async () => {
 })
 
 onMounted(() => {
+  // Alamat yang dibuka langsung dengan ?pratinjau (tersimpan atau dibagikan): bersihkan.
+  if (adaEntri()) router.replace({ query: kueriTanpaEntri() }).catch(() => {})
   if (!root.value || !globalThis.IntersectionObserver) {
     terlihat.value = true
     return

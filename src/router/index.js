@@ -18,6 +18,15 @@ export default defineRouter(() => {
   const Router = createRouter({
     // Pulihkan posisi saat kembali, lompat ke jangkar bila ada, selain itu ke atas.
     scrollBehavior(to, from, savedPosition) {
+      // Penampil pratinjau PDF (kueri `pratinjau`) dibuka atau ditutup tanpa
+      // menggulir halaman di belakangnya.
+      if (
+        to.path === from.path &&
+        (to.query.pratinjau === undefined) !==
+          (from.query.pratinjau === undefined)
+      ) {
+        return false
+      }
       if (savedPosition) return savedPosition
       if (to.hash) return { el: to.hash, top: 80, behavior: 'smooth' }
       // Perubahan kueri pada halaman yang sama (filter, halaman) ke atas daftar.

@@ -2313,6 +2313,45 @@ try {
       'pratinjau/desktop: fokus kembali ke tombol Layar penuh',
       String(await active(page))
     )
+    check(
+      !page.url().includes('pratinjau'),
+      'pratinjau/desktop: Esc melepas entri riwayat penampil',
+      page.url()
+    )
+    // Tombol Kembali menutup penampil (entri riwayat), bukan meninggalkan halaman.
+    const urlDetail = page.url()
+    await page.click('[aria-label="Layar penuh"]')
+    await page.waitForSelector('.pv-modal', { timeout: 5000 })
+    await sleep(500)
+    check(
+      page.url().includes('pratinjau='),
+      'pratinjau/desktop: layar penuh memakai satu entri riwayat',
+      page.url()
+    )
+    await page.goBack()
+    await sleep(600)
+    check(
+      (await page.$('.pv-modal')) === null &&
+        page.url() === urlDetail &&
+        !(await page.evaluate(() =>
+          document.getElementById('q-app').hasAttribute('inert')
+        )) &&
+        !(await page.evaluate(() =>
+          document.documentElement.classList.contains('pv-lock')
+        )),
+      'pratinjau/desktop: Kembali menutup penampil dan tetap di halaman detail',
+      page.url()
+    )
+    // Alamat yang dibuka langsung dengan ?pratinjau dibersihkan; penampil tidak terbuka sendiri.
+    await page.goto(`${urlDetail}?pratinjau=1`, {
+      waitUntil: 'domcontentloaded'
+    })
+    await sleep(1200)
+    check(
+      (await page.$('.pv-modal')) === null && !page.url().includes('pratinjau'),
+      'pratinjau/desktop: ?pratinjau pada alamat awal dibersihkan, penampil tidak terbuka',
+      page.url()
+    )
     await axe(page, 'pratinjau/desktop')
     await sehat(page, 'pratinjau/desktop')
     check(
@@ -2397,6 +2436,44 @@ try {
       page.log.lampiran === 1,
       'pratinjau/ponsel: membuka lagi memakai berkas yang sudah dimuat',
       `n=${page.log.lampiran}`
+    )
+    // Kembali (tombol Back Android) menutup penampil; halaman detail dan gulirnya tetap.
+    await sleep(500)
+    const geser = await page.evaluate(() => {
+      window.scrollTo(0, 180)
+      return window.scrollY
+    })
+    const urlPonsel = page.url().replace(/[?&]pratinjau=1/, '')
+    check(
+      page.url().includes('pratinjau='),
+      'pratinjau/ponsel: penampil terbuka memakai satu entri riwayat',
+      page.url()
+    )
+    await page.goBack()
+    await sleep(600)
+    check(
+      (await page.$('.pv-modal')) === null &&
+        page.url() === urlPonsel &&
+        !(await page.evaluate(() =>
+          document.getElementById('q-app').hasAttribute('inert')
+        )),
+      'pratinjau/ponsel: Kembali menutup penampil dan tetap di halaman detail',
+      page.url()
+    )
+    check(
+      geser > 0 && (await page.evaluate(() => window.scrollY)) === geser,
+      'pratinjau/ponsel: gulir halaman detail tidak berubah setelah penampil ditutup',
+      `${geser} -> ${await page.evaluate(() => window.scrollY)}`
+    )
+    await page.click('.pv-card .btn')
+    await page.waitForSelector('.pv-modal', { timeout: 5000 })
+    await sleep(500)
+    await page.click('.pv-modal [aria-label="Tutup pratinjau"]')
+    await sleep(600)
+    check(
+      (await page.$('.pv-modal')) === null && page.url() === urlPonsel,
+      'pratinjau/ponsel: tombol Tutup melepas entri riwayat',
+      page.url()
     )
     await sehat(page, 'pratinjau/ponsel')
     await page.close()

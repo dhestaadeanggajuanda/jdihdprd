@@ -643,7 +643,9 @@ components:
         **Pemetaan**: `jenis`/`singkatan` dari `document.jenis_peraturan`; `status` dari
         `document.status` atau relasi "dicabut" ke dokumen terbit (`data_status`); `diubah` bila
         ada relasi "diubah" ke dokumen terbit; `riwayat` ringkasan satu baris relasi terpenting;
-        `berkas` dari lampiran utama (`data_lampiran`). Rincian konvensi: `api/README.md`.
+        `berkas` dari lampiran utama (`data_lampiran`). Relasi hanya dibaca untuk peraturan:
+        monografi, artikel, dan putusan selalu `riwayat` null (dan `relasi` kosong pada detail),
+        walau backend menyimpan baris `data_status` untuknya. Rincian konvensi: `api/README.md`.
       type: object
       required: [id, tipe, jenis]
       properties:

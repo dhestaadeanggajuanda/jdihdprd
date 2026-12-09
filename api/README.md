@@ -240,6 +240,9 @@ Uji peramban terhadap API nyata: [`../tests/e2e/real-api.mjs`](../tests/e2e/real
 - **Kode jenis** = slug ASCII dari teks `jenis_peraturan` (mis. `Peraturan Daerah Kota` → `peraturan-daerah-kota`).
 - **Status** berlaku/dicabut diturunkan dari `document.status` **atau** relasi "dicabut" ke dokumen
   terbit pada `data_status`. Relasi ke dokumen yang belum terbit tidak dihitung dan tidak ditampilkan.
+  Relasi (`riwayat`, `relasi`, linimasa, catatan status) hanya dibaca untuk peraturan (tipe 1): baris
+  `data_status` milik monografi, artikel (mis. laporan SKM), atau putusan diabaikan (`mappers.js`,
+  diuji di `test/mappers.test.js`).
 - **Pembentukan PUU** = `document_type.document_group_label = 'legislation_formation'`, dikaitkan lewat
   `document.dokumen_type_id`.
 - **Halaman Tentang** dari `frontend_config` (8 kunci). Halaman HTML dibersihkan di server

@@ -30,6 +30,14 @@ const REL_TEKS = {
 }
 const REL_URUT = ['dicabut', 'diubah', 'mencabut', 'mengubah']
 
+// Relasi (mencabut, dicabut, mengubah, diubah) hanya bermakna untuk peraturan, sejalan dengan
+// STATUS_EXPR dan DIUBAH_EXPR di sql.js. Formulir backend yang sama dipakai untuk semua tipe, jadi
+// artikel, monografi, atau putusan (mis. laporan SKM) bisa saja tersimpan dengan baris data_status
+// yang salah isi; baris itu tidak boleh tampil sebagai "Mengubah ..." di daftar maupun detail.
+const adalahPeraturan = row => toInt(row.tipe_dokumen) === 1
+const relasiDokumen = (row, ctx) =>
+  adalahPeraturan(row) ? (ctx.relasi?.byDoc.get(row.id) ?? []) : []
+
 function relasiRingkas(rows, targets) {
   const out = []
   for (const jenis of REL_URUT) {
@@ -53,7 +61,7 @@ function berkasUtama(lampiran, redirectHosts) {
 export function toRingkas(row, ctx) {
   const jenis = jenisNama(row)
   const singkatan = cleanText(row.singkatan_jenis)
-  const rels = ctx.relasi?.byDoc.get(row.id) ?? []
+  const rels = relasiDokumen(row, ctx)
   return {
     id: String(row.id),
     tipe: ID_TIPE[row.tipe_dokumen],
@@ -91,7 +99,7 @@ const refItem = t => {
 
 export function toDetail(row, ctx) {
   const base = toRingkas(row, ctx)
-  const rels = ctx.relasi.byDoc.get(row.id) ?? []
+  const rels = relasiDokumen(row, ctx)
   const by = jenis =>
     rels
       .filter(r => r.jenis === jenis)
@@ -103,7 +111,7 @@ export function toDetail(row, ctx) {
   const dicabutOleh = by('dicabut')
   const mengubah = by('mengubah')
   const diubahOleh = by('diubah')
-  const peraturan = row.tipe_dokumen === 1
+  const peraturan = adalahPeraturan(row)
   const nama = nomorTahun(row)
 
   // Linimasa dari yang terbaru. Tanggal peristiwa relasi = tanggal_perubahan, bila kosong tanggal penetapan sasaran.
@@ -174,7 +182,10 @@ export function toDetail(row, ctx) {
 
   return {
     ...base,
-    riwayat: base.riwayat ?? cleanText(row.catatan_status_peraturan) ?? null,
+    // Catatan status peraturan juga hanya untuk peraturan.
+    riwayat: peraturan
+      ? (base.riwayat ?? cleanText(row.catatan_status_peraturan) ?? null)
+      : null,
     tanggal_pengundangan: dateOnly(row.tanggal_pengundangan),
     tempat_terbit: cleanText(row.tempat_terbit),
     bahasa: cleanText(row.bahasa),

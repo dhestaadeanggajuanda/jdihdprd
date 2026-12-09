@@ -4434,7 +4434,7 @@ a.src:hover {
 
 /* Ruang bawah footer: widget aksesibilitas (>= 1024 px), satu tombol kanan bawah
    (600-1023 px), atau tombol bertumpuk (>= 1024 px): data-fabs = jumlah butir
-   (2 = 144 px, 3 = 208 px). */
+   (2 = 144 px, 3 = 208 px). Dari 1320 px ruang ini tidak dipakai (lihat blok >= 1320 px di bawah). */
 @media (min-width: 600px) {
   .fabs {
     --fab-b: 16px;
@@ -4588,6 +4588,20 @@ a.src:hover {
   .fabs .fab-opt:focus-visible {
     outline-offset: 3px;
     box-shadow: 0 0 0 3px var(--ring-in);
+  }
+}
+/* >= 1320 px: isi halaman (.wrap 1200 px, gutter 32 px, lebar isi 1136 px) berjarak
+   (lebar - 1136) / 2 dari tepi layar, sedangkan tombol mengambang memakai 68 px (16 + 52) di tepi
+   dan cincin fokusnya 6 px lagi. Dengan bilah gulir klasik Windows (hingga 17 px) jarak itu
+   >= (1320 - 17 - 1136) / 2 = 83 px > 74 px, jadi tidak ada isi footer yang tertutup dan ruang
+   cadangan 96-208 px di atas hanya akan menjadi pita kosong di bawah bilah hukum. Di bawah
+   1320 px ruang cadangan tetap dipakai. */
+@media (min-width: 1320px) {
+  .footer,
+  html[data-fabs] .footer,
+  html[data-fabs='2'] .footer,
+  html[data-fabs='3'] .footer {
+    padding-bottom: 32px;
   }
 }
 /* Penampil pratinjau terbuka: halaman tidak bergulir dan kedua widget tersembunyi */

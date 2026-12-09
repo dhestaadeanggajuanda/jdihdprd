@@ -267,6 +267,47 @@ const rect = (page, sel) =>
     return { x: r.x, y: r.y, w: r.width, h: r.height, r: r.right, b: r.bottom }
   }, sel)
 
+// Menggulir mentok lalu mengembalikan potongan teks footer yang beririsan dengan tombol
+// mengambang atau widget aksesibilitas (kosong = tidak ada yang tertutup).
+const tumpangFooter = async page => {
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  )
+  await sleep(300)
+  return page.evaluate(() => {
+    const f = document.querySelector('.footer')
+    if (!f) return ['tidak ada .footer']
+    const zona = [
+      ...document.querySelectorAll('.fabs a, .fabs button, .a11y-trigger')
+    ]
+      .map(el => el.getBoundingClientRect())
+      .filter(r => r.width > 0 && r.height > 0)
+    const kena = []
+    const walker = document.createTreeWalker(f, NodeFilter.SHOW_TEXT)
+    while (walker.nextNode()) {
+      const n = walker.currentNode
+      if (!n.textContent.trim()) continue
+      const rg = document.createRange()
+      rg.selectNodeContents(n)
+      for (const t of rg.getClientRects()) {
+        if (
+          zona.some(
+            z =>
+              t.left < z.right &&
+              t.right > z.left &&
+              t.top < z.bottom &&
+              t.bottom > z.top
+          )
+        ) {
+          kena.push(n.textContent.trim().slice(0, 30))
+          break
+        }
+      }
+    }
+    return kena
+  })
+}
+
 const text = (page, sel) =>
   page
     .$eval(sel, el => el.textContent.replace(/\s+/g, ' ').trim())
@@ -1781,7 +1822,9 @@ try {
       for (const [nama, vp] of [
         ['desktop', DESKTOP],
         ['tablet', TABLET],
-        ['desktop-1024', { width: 1024, height: 768 }]
+        ['desktop-1024', { width: 1024, height: 768 }],
+        ['desktop-1320', { width: 1320, height: 800 }],
+        ['desktop-1440', { width: 1440, height: 900 }]
       ]) {
         for (const path of ['/', '/dokumen', '/kebijakan-privasi']) {
           const page = await openPage(vp)
@@ -2132,10 +2175,13 @@ try {
       const page = await openPage(DESKTOP)
       await pasangPencegat(page)
       await go(page, '/')
+      // Dari 1320 px isi footer cukup jauh dari tepi (>= 83 px dengan bilah gulir 17 px) dari zona
+      // tombol (68 px + cincin fokus 6 px): tanpa ruang cadangan (32 px). Di bawah 1320 px ruang
+      // cadangan tetap per jumlah tombol (DESKTOP 1280 px termasuk).
+      const harap = { 1: 96, 2: 144, 3: 208 }[N_BUTIR]
       const ruang = await page.$eval('.footer', f =>
         parseInt(getComputedStyle(f).paddingBottom, 10)
       )
-      const harap = { 1: 96, 2: 144, 3: 208 }[N_BUTIR]
       check(
         ruang === harap,
         `survei/desktop: ruang bawah footer ${harap} px untuk ${N_BUTIR} tombol`,
@@ -2155,6 +2201,38 @@ try {
         `${JSON.stringify(p)} atas=${atas}`
       )
       await page.close()
+      for (const [lebar, cadangan] of [
+        [1024, harap],
+        [1280, harap],
+        [1319, harap],
+        [1320, 32],
+        [1366, 32],
+        [1440, 32],
+        [1920, 32]
+      ]) {
+        const lebarPage = await openPage({
+          width: lebar,
+          height: 800,
+          deviceScaleFactor: 1
+        })
+        await pasangPencegat(lebarPage)
+        await go(lebarPage, '/')
+        const pad = await lebarPage.$eval('.footer', f =>
+          parseInt(getComputedStyle(f).paddingBottom, 10)
+        )
+        check(
+          pad === cadangan,
+          `survei/${lebar}: ruang bawah footer ${cadangan} px untuk ${N_BUTIR} tombol`,
+          `${pad}px`
+        )
+        const kena = await tumpangFooter(lebarPage)
+        check(
+          kena.length === 0,
+          `survei/${lebar}: tak ada teks footer tertutup tombol saat digulir mentok`,
+          kena.join(' | ')
+        )
+        await lebarPage.close()
+      }
       const kecil = await openPage({ width: 1024, height: 600 })
       await pasangPencegat(kecil)
       await go(kecil, '/')

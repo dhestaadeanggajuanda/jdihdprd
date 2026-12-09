@@ -49,7 +49,8 @@ describe('rute Profil dan kebijakan', () => {
   it('halaman kebijakan ada, dengan induk logis hub dan menu Profil aktif', () => {
     for (const [nama, path] of [
       ['kebijakan-privasi', 'kebijakan-privasi'],
-      ['kebijakan-cookie', 'kebijakan-cookie']
+      ['kebijakan-cookie', 'kebijakan-cookie'],
+      ['kebijakan-csae', 'kebijakan-csae']
     ]) {
       const r = rute(nama)
       expect(r.path).toBe(path)

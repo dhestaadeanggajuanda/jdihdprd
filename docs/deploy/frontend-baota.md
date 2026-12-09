@@ -216,7 +216,7 @@ Cadangan penuh: pulihkan `GANTI_NAMA_SITUS.conf.bak-TANGGAL` lalu reload.
 Daftar URL lama diambil dari penjelajahan situs publik lama dan isi feed (belum tentu lengkap; cocokkan dengan
 log, bagian 5). Rute SPA: `/`, `/dokumen`, `/dokumen/:id(\d{1,10})`, `/pembentukan-puu/:kategori?`, `/berita`,
 `/berita/:id(\d{1,10})` (berita backend JDIH), `/skm/:tahun(\d{4})?` (Survei Kepuasan Masyarakat; `?laporan=<id>` memilih
-periode), `/statistik`, `/profil/:slug?`, `/info` (hub Profil), `/kebijakan-privasi`, `/kebijakan-cookie`, dan `/tentang/:slug?`
+periode), `/statistik`, `/profil/:slug?`, `/info` (hub Profil), `/kebijakan-privasi`, `/kebijakan-cookie`, `/kebijakan-csae`, dan `/tentang/:slug?`
 (dialihkan di dalam SPA ke `/profil/:slug?`); selain itu halaman "tidak ditemukan" di dalam SPA (status 200).
 `/berita/index` (URL lama) tidak cocok `/berita/:id` karena bukan angka, jadi perilakunya tidak berubah; rute baru
 `/skm` dan `/berita/<angka>` tidak ada padanannya di daftar URL lama di bawah (daftar itu belum tentu lengkap).

@@ -24,6 +24,9 @@
       :current="kebijakan === 'cookie'"
       >Cookie</NavLink
     >
+    <NavLink class="sub" to="/kebijakan-csae" :current="kebijakan === 'csae'"
+      >Keselamatan Anak</NavLink
+    >
   </nav>
 </template>
 
@@ -35,7 +38,7 @@ import NavLink from './NavLink.vue'
 defineProps({
   daftar: { type: Array, default: () => [] },
   aktif: { type: String, default: '' },
-  // 'privasi' | 'cookie' | '' (bukan halaman kebijakan)
+  // 'privasi' | 'cookie' | 'csae' | '' (bukan halaman kebijakan)
   kebijakan: { type: String, default: '' }
 })
 </script>

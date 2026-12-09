@@ -66,6 +66,7 @@
         <nav aria-label="Kebijakan situs">
           <NavLink to="/kebijakan-privasi">Kebijakan Privasi</NavLink>
           <NavLink to="/kebijakan-cookie">Kebijakan Cookie</NavLink>
+          <NavLink to="/kebijakan-csae">Keselamatan Anak (CSAE)</NavLink>
         </nav>
       </div>
     </div>

@@ -101,7 +101,7 @@ src/
   components/   AppHeader/AppNav/AppFooter, HeroSlider, SearchCard, DocCard, PostCard, FilterForm/FilterSheet,
                 StateView/ErrorState/SkeletonCards, charts/*, SafeHtml, AppIcon (ikon SVG inline), ProfilNav, PolicyLayout,
                 A11yWidget, FloatingActions/SurveiPanel/AsistenPanel, PdfPreview/PdfViewer/PdfMessage
-  pages/        Beranda, Dokumen, Detail, Berita, Statistik, Profil, Info (hub Profil), Kebijakan Privasi/Cookie, PUU, 404
+  pages/        Beranda, Dokumen, Detail, Berita, Statistik, Profil, Info (hub Profil), Kebijakan Privasi/Cookie/CSAE, PUU, 404
   css/app.scss  token dan komponen (dari mockup yang disetujui)
 api/            API baca-saja (Node + Fastify + MySQL): src, db (skema, data uji, hak akses), scripts, test
 dev/mock-api/   API palsu untuk pengembangan

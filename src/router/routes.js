@@ -172,6 +172,19 @@ const routes = [
           title: 'Kebijakan Cookie'
         }
       },
+      {
+        path: 'kebijakan-csae',
+        name: 'kebijakan-csae',
+        component: () => import('@/pages/KebijakanCsaePage.vue'),
+        meta: {
+          bar: 'back',
+          barTitle: 'Keselamatan Anak (CSAE)',
+          back: '/info',
+          nav: 'profil',
+          app: 'profil',
+          title: 'Kebijakan Standar Keselamatan Anak (CSAE)'
+        }
+      },
       // Selalu terakhir: halaman tidak ditemukan tetap berada di dalam layout.
       {
         path: ':catchAll(.*)*',

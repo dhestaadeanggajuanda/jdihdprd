@@ -171,6 +171,7 @@ try {
     ['profil', '/profil/dasar-hukum'],
     ['kebijakan-privasi', '/kebijakan-privasi'],
     ['kebijakan-cookie', '/kebijakan-cookie'],
+    ['kebijakan-csae', '/kebijakan-csae'],
     ['info', '/info'],
     ['puu', '/pembentukan-puu'],
     ['404', '/halaman-tidak-ada']

@@ -397,6 +397,7 @@ try {
       '/profil/dasar-hukum',
       '/kebijakan-privasi',
       '/kebijakan-cookie',
+      '/kebijakan-csae',
       '/info'
     ]) {
       await go(page, path)
@@ -601,6 +602,7 @@ try {
       '/info',
       '/kebijakan-privasi',
       '/kebijakan-cookie',
+      '/kebijakan-csae',
       '/profil/dasar-hukum'
     ]) {
       await go(page, path)
@@ -755,6 +757,112 @@ try {
     await page.close()
   })
 
+  await section(
+    'kebijakan CSAE: naskah final, kontak, dan navigasi',
+    async () => {
+      for (const vp of [DESKTOP, PHONE]) {
+        const nama = vp === DESKTOP ? 'desktop' : 'ponsel'
+        const page = await openPage(vp)
+        await go(page, '/kebijakan-csae')
+        check(
+          (await text(page, 'h1')) ===
+            'Kebijakan Standar Keselamatan Anak (CSAE)',
+          `csae/${nama}: judul halaman`
+        )
+        // Naskah dari instansi, tidak memakai isian env: tanpa label contoh,
+        // penanda isian kosong, baris tanggal, ringkasan, maupun catatan akhir.
+        const tanda = await page.evaluate(() =>
+          [
+            '.badge.sample',
+            '.fill',
+            '.policy-meta',
+            '.summary',
+            '.note-end'
+          ].map(s => document.querySelector(s) !== null)
+        )
+        check(
+          tanda.every(ada => !ada),
+          `csae/${nama}: naskah final tanpa label contoh, penanda isian, tanggal, dan ringkasan`,
+          tanda.join()
+        )
+        const bagian = await page.$$eval('.prose h2[id]', h => h.map(x => x.id))
+        check(
+          bagian.join() === 's1,s2,s3,s4,s5',
+          `csae/${nama}: lima bagian`,
+          bagian.join()
+        )
+        const isi = await page.$eval('.policy', el =>
+          el.textContent.replace(/\s+/g, ' ')
+        )
+        check(
+          /CSAE/.test(isi) && /CSAM/.test(isi) && /dilarang keras/.test(isi),
+          `csae/${nama}: naskah memuat CSAE, CSAM, dan larangan`
+        )
+        const surel = await page.$$eval('.prose a[href^="mailto:"]', a =>
+          a.map(x => `${x.textContent.trim()}=${x.getAttribute('href')}`)
+        )
+        check(
+          surel.join('|') ===
+            'sekretariatdprd@singkawangkota.go.id=mailto:sekretariatdprd@singkawangkota.go.id|dinaskominfosingkawang@gmail.com=mailto:dinaskominfosingkawang@gmail.com',
+          `csae/${nama}: kedua kontak resmi berupa tautan email`,
+          surel.join('|')
+        )
+        // Daftar isi seperti halaman kebijakan lain: samping >= 1280 px, di dalam naskah di bawahnya.
+        const klik = async s => {
+          await page.$eval(s, el => el.scrollIntoView({ block: 'center' }))
+          await page.click(s)
+        }
+        if (vp === PHONE) await klik('.toc-inline summary')
+        await klik(
+          vp === DESKTOP
+            ? '.toc-side a[href="#s5"]'
+            : '.toc-inline a[href="#s5"]'
+        )
+        await page.waitForFunction(() => location.hash === '#s5', {
+          timeout: 4000
+        })
+        await sleep(500)
+        const foc = await page.evaluate(() => document.activeElement?.id)
+        check(
+          foc === 's5',
+          `csae/${nama}: daftar isi menuju bagian dan memindahkan fokus ke judulnya`,
+          String(foc)
+        )
+        await sehat(page, `csae/${nama}`)
+        await page.close()
+      }
+
+      // Menu samping Profil (desktop): grup Kebijakan memuat halaman ini dan menandainya aktif.
+      const desk = await openPage(DESKTOP)
+      await go(desk, '/kebijakan-csae')
+      const cur = await desk.$$eval('.sidenav a[aria-current=page]', a =>
+        a.map(x => x.textContent.trim())
+      )
+      check(
+        cur.join() === 'Keselamatan Anak',
+        'csae: Keselamatan Anak ditandai aktif di menu samping',
+        cur.join()
+      )
+      await desk.close()
+
+      // Hub Profil (ponsel): baris baru di grup Kebijakan membuka halaman.
+      const hp = await openPage(PHONE)
+      await go(hp, '/info')
+      await hp.$eval('a.srow[href="/kebijakan-csae"]', el =>
+        el.scrollIntoView({ block: 'center' })
+      )
+      await hp.click('a.srow[href="/kebijakan-csae"]')
+      await hp.waitForFunction(() => location.pathname === '/kebijakan-csae', {
+        timeout: 5000
+      })
+      check(
+        (await text(hp, 'h1')) === 'Kebijakan Standar Keselamatan Anak (CSAE)',
+        'csae: baris Keselamatan Anak di hub membuka halamannya'
+      )
+      await hp.close()
+    }
+  )
+
   await section('footer: tautan hukum dan pengaturan tampilan', async () => {
     const page = await openPage(DESKTOP)
     await go(page, '/')
@@ -763,8 +871,8 @@ try {
     )
     check(
       legal.join('|') ===
-        'Kebijakan Privasi=/kebijakan-privasi|Kebijakan Cookie=/kebijakan-cookie',
-      'footer: bilah hukum menautkan kedua kebijakan',
+        'Kebijakan Privasi=/kebijakan-privasi|Kebijakan Cookie=/kebijakan-cookie|Keselamatan Anak (CSAE)=/kebijakan-csae',
+      'footer: bilah hukum menautkan ketiga kebijakan',
       legal.join('|')
     )
     const kolom = await page.$$eval('.footer h2', h =>

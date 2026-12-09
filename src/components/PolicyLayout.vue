@@ -13,13 +13,13 @@
         </p>
         <h1>{{ judul }}</h1>
         <p class="policy-lead">{{ lead }}</p>
-        <p class="policy-meta">
-          <span v-if="!lengkap" class="badge sample">Naskah contoh</span>
+        <p v-if="!mandiri" class="policy-meta">
+          <span v-if="contoh" class="badge sample">Naskah contoh</span>
           <span>Berlaku sejak <PolicyFill :value="KEBIJAKAN.berlaku" /></span>
           <span>Diperbarui <PolicyFill :value="KEBIJAKAN.diperbarui" /></span>
         </p>
 
-        <section class="summary" aria-labelledby="sum">
+        <section v-if="$slots.ringkas" class="summary" aria-labelledby="sum">
           <h2 id="sum">Ringkasnya</h2>
           <ul>
             <slot name="ringkas" />
@@ -41,7 +41,7 @@
 
         <slot />
 
-        <div v-if="!lengkap" class="note note-end">
+        <div v-if="contoh" class="note note-end">
           <AppIcon name="info" />
           <p
             >Naskah ini contoh untuk memperlihatkan tata letak dan nada bahasa.
@@ -79,18 +79,22 @@ import { KEBIJAKAN, isKebijakanLengkap } from '@/config/env.js'
 const props = defineProps({
   judul: { type: String, required: true },
   lead: { type: String, required: true },
-  // 'privasi' | 'cookie'
+  // 'privasi' | 'cookie' | 'csae'
   kebijakan: { type: String, required: true },
   // [{ id, label }]
   toc: { type: Array, required: true },
   daftar: { type: Array, default: () => [] },
   // Isian yang dipakai naskah ini menentukan apakah masih "Naskah contoh".
-  asisten: { type: Boolean, default: false }
+  asisten: { type: Boolean, default: false },
+  // Naskah yang sudah final dan tidak memakai isian instansi (env KEBIJAKAN):
+  // tanpa label "Naskah contoh", tanpa baris tanggal berlaku/diperbarui.
+  mandiri: { type: Boolean, default: false }
 })
 
 const router = useRouter()
-const lengkap = computed(() =>
-  isKebijakanLengkap(KEBIJAKAN, { asisten: props.asisten })
+const contoh = computed(
+  () =>
+    !props.mandiri && !isKebijakanLengkap(KEBIJAKAN, { asisten: props.asisten })
 )
 
 // Router (bukan jangkar bawaan) agar tetap benar di mode hash (aplikasi Android);

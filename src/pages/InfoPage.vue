@@ -57,6 +57,11 @@
           <p>Cookie<small>Yang disimpan di perangkat Anda</small></p>
           <AppIcon name="chevron-right" />
         </NavLink>
+        <NavLink class="srow" to="/kebijakan-csae">
+          <span class="lead-i"><AppIcon name="heart" /></span>
+          <p>Keselamatan Anak<small>Standar perlindungan anak (CSAE)</small></p>
+          <AppIcon name="chevron-right" />
+        </NavLink>
       </div>
     </section>
 
